@@ -12401,7 +12401,7 @@ var dock=menu.querySelector(".royal-bottom-dock");if(!dock)return;
 var home=dock.parentNode,mark=document.createComment("dock-home");home.insertBefore(mark,dock);
 /* ننسخ قواعد #menuScreen الخاصة بالشريط ليظهر بنفس الشكل داخل الكنوز */
 function mirror(rules,out){for(var i=0;i<rules.length;i++){var r=rules[i];
- if(r.type===1){if(r.selectorText&&r.selectorText.indexOf("#menuScreen")>-1&&/dock/.test(r.selectorText))out.push(r.cssText.split("#menuScreen").join("#gameTreasures"))}
+ if(r.type===1){if(r.selectorText&&r.selectorText.indexOf("#menuScreen")>-1&&/dock|treasure-royal-icon|friends-royal-icon|clan-logo-icon|games-center-icon/.test(r.selectorText))out.push(r.cssText.split("#menuScreen").join("#gameTreasures"))}
  else if(r.type===4&&r.cssRules){var o=[];mirror(r.cssRules,o);if(o.length)out.push("@media "+r.conditionText+"{"+o.join("")+"}")}}}
 try{var out=[];for(var s=0;s<document.styleSheets.length;s++){var rl;try{rl=document.styleSheets[s].cssRules}catch(e){continue}if(rl)mirror(rl,out)}
  if(out.length){var st=document.createElement("style");st.id="tre-main-dock-mirror";st.textContent=out.join("\n");document.head.appendChild(st)}}catch(e){}
