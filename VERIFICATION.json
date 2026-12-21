@@ -1,0 +1,12 @@
+{
+  "project": "Yalla Chess Pro",
+  "developer": "Muntather Ahmed",
+  "files": {
+    "index.html": {
+      "sha256": "2bfddcc525759a9d9510548afd6c4e8d946b535faa4cd199fcc496eaa84adc09"
+    },
+    "privacy-policy.html": {
+      "sha256": "2f337c0c280de1c5854cff9c472fdcd56de435aa44620b2d677c192698b3484e"
+    }
+  }
+}
