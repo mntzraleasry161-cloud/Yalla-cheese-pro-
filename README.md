@@ -1,11 +1,11 @@
 # Yalla Cheese Pro
 
-الملف الأصلي مقسّم إلى 4 أجزاء (التقسيم عند حدود الأسطر، بدون أي تعديل في المحتوى).
+الملف مقسّم إلى 4 أجزاء: `part-00.html` ... `part-03.html`.
 
-`index.html` هو الملف الكامل (مجمّع من الأجزاء الأربعة) ويستخدمه GitHub Pages. الأجزاء محفوظة كنسخة مقسّمة.
-
-لإعادة تجميع الملف الأصلي يدويًا:
+لإعادة التجميع، اربطها بالترتيب:
 
 ```bash
-cat index.part1.html index.part2.html index.part3.html index.part4.html > index.html
+cat part-00.html part-01.html part-02.html part-03.html > index.html
 ```
+
+`index.html` هو الملف الكامل ويستخدمه GitHub Pages.
