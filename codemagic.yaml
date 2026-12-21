@@ -1,0 +1,37 @@
+workflows:
+  android-release:
+    name: Android AAB
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      java: 21
+      android_signing:
+        - yalla_keystore
+      vars:
+        APP_ID: "com.muntatherahmed.yallachess"
+    scripts:
+      - name: Build AAB
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          export VERSION_CODE=$PROJECT_BUILD_NUMBER
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+    artifacts:
+      - app/build/outputs/bundle/release/*.aab
+
+  # Run ONCE, only for a new app that has no upload key yet.
+  create-keystore:
+    name: Create upload key
+    instance_type: mac_mini_m2
+    environment:
+      java: 21
+      groups:
+        - keygen
+    scripts:
+      - name: Generate key
+        script: |
+          keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass "$NEW_KEY_PASSWORD" -keypass "$NEW_KEY_PASSWORD" \
+            -dname "CN=Muntather Ahmed, C=IQ"
+    artifacts:
+      - upload.jks

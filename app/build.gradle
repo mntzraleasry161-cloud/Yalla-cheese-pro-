@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+def appId = System.getenv('APP_ID') ?: 'com.muntatherahmed.yallachess'
+def ksPath = System.getenv('CM_KEYSTORE_PATH')
+
+android {
+    namespace 'com.muntatherahmed.yallachess'
+    compileSdk 36
+    defaultConfig {
+        applicationId appId
+        minSdk 24
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv('CM_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('CM_KEY_ALIAS')
+                keyPassword System.getenv('CM_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksPath) signingConfig signingConfigs.release
+        }
+    }
+    sourceSets { main { assets.srcDirs += layout.buildDirectory.dir('gameAssets').get().asFile } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The original game files are copied unchanged from the repository root.
+def copyGame = tasks.register('copyGame', Copy) {
+    from(rootDir) { include 'index.html', 'privacy-policy.html' }
+    into layout.buildDirectory.dir('gameAssets/www')
+}
+preBuild.dependsOn copyGame
+
+dependencies { implementation 'androidx.webkit:webkit:1.14.0' }
