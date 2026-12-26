@@ -1,0 +1,77 @@
+
+/* ===== ردهة الأصدقاء — Full Screen بنمط ردهة معركة الأونلاين (تؤثر على #modal-friends فقط) ===== */
+html body #modal-friends.modal-overlay{
+  --fr-top:env(safe-area-inset-top,0px);--fr-bot:env(safe-area-inset-bottom,0px);
+  --fr-left:env(safe-area-inset-left,0px);--fr-right:env(safe-area-inset-right,0px);
+  --fr-pad:clamp(14px,4.4vw,24px);
+  position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  z-index:1000!important;overflow:hidden!important;overscroll-behavior:none!important;
+  background:#120a22!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  transition:none!important;
+}
+html body #modal-friends.modal-overlay:not(.active){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+html body #modal-friends.modal-overlay.active{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+html body #modal-friends.modal-overlay>.modal-content.friends-hub{
+  position:relative;box-sizing:border-box;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;min-height:0!important;
+  margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;animation:none!important;
+  padding:calc(var(--fr-top) + clamp(10px,2.2dvh,18px)) calc(var(--fr-right) + var(--fr-pad)) calc(var(--fr-bot) + clamp(12px,2.6dvh,22px)) calc(var(--fr-left) + var(--fr-pad))!important;
+  gap:clamp(10px,2.1dvh,18px);
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:none!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  background:
+    radial-gradient(120% 55% at 50% -8%,rgba(214,173,69,.26),transparent 62%),
+    radial-gradient(90% 50% at 108% 58%,rgba(122,76,214,.34),transparent 60%),
+    radial-gradient(90% 50% at -10% 96%,rgba(40,120,232,.26),transparent 60%),
+    repeating-conic-gradient(rgba(255,255,255,.028) 0 25%,transparent 0 50%) 0 0/46px 46px,
+    linear-gradient(170deg,#2b1744 0%,#1a0f2e 48%,#0d0719 100%)!important;
+  color:#fff;
+}
+html body #modal-friends .friends-hub::-webkit-scrollbar{display:none;width:0;height:0}
+html body #modal-friends .friends-hub::before{content:"♞";position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:min(74vw,46dvh);line-height:1;color:rgba(245,212,119,.07);text-shadow:0 0 60px rgba(245,212,119,.12);pointer-events:none;z-index:0}
+html body #modal-friends .friends-hub>*{position:relative;z-index:1;flex:none}
+html body #modal-friends .friends-hub>style,html body #modal-friends .friends-hub>script{display:none!important}
+html body #modal-friends .friends-hub>.modal-close{display:none!important}
+
+/* الترويسة */
+html body #modal-friends .fr-hub-head{margin:0!important;padding:0!important;gap:12px;min-height:52px}
+html body #modal-friends .fr-hub-head h2{font-size:clamp(23px,6.6vw,30px);line-height:1.25;color:#f6d98a;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 22px rgba(245,212,119,.3)}
+html body #modal-friends .fr-hub-head p{font-size:clamp(12px,3.4vw,14px);color:#d5c6e6;margin-top:4px}
+html body #modal-friends .fr-head-end{display:flex;align-items:center;gap:10px;flex:none}
+html body #modal-friends .fr-online-pill{font-size:clamp(11px,3.1vw,13px);padding:7px 12px}
+html body #modal-friends button.fr-lobby-x{width:48px;height:48px;display:grid;place-items:center;border:0;padding:0;border-radius:15px;cursor:pointer;font:900 24px/1 var(--font-main);color:#3b2608;background:linear-gradient(145deg,#ffe7a3,#9d6d2b);box-shadow:0 4px 0 #61421f,0 8px 16px rgba(0,0,0,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent;flex:none}
+html body #modal-friends button.fr-lobby-x:active{transform:translateY(2px);box-shadow:0 2px 0 #61421f}
+
+/* البطاقات والتبويبات */
+html body #modal-friends .fr-auth-status{margin:0!important;padding:clamp(9px,1.6dvh,13px) 14px;border-radius:15px;font-size:clamp(12.5px,3.5vw,14.5px);line-height:1.7;text-align:center;border:1px solid rgba(245,212,119,.22);background:rgba(7,10,18,.5)}
+html body #modal-friends .fr-tabs{margin:0!important;padding:5px;border-radius:20px;border:1.5px solid rgba(245,212,119,.38);background:rgba(10,6,20,.66);box-shadow:0 10px 26px rgba(0,0,0,.34);gap:clamp(6px,1.8vw,10px)}
+html body #modal-friends .fr-tabs button{min-height:clamp(46px,7dvh,58px);border-radius:15px;font-size:clamp(13px,3.8vw,16px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #modal-friends .fr-panel:not([hidden]){display:block;flex:1 1 auto;min-height:0}
+html body #modal-friends .mc-friends-section,html body #modal-friends .fr-list-card,html body #modal-friends .fr-code-card,html body #modal-friends .fr-add-card{margin:0 0 clamp(10px,1.8dvh,14px)!important;padding:clamp(12px,2.2dvh,18px);border-radius:22px;border:1.5px solid rgba(245,212,119,.38);background:rgba(10,6,20,.66);box-shadow:0 10px 26px rgba(0,0,0,.34)}
+html body #modal-friends .fr-search-wrap{min-height:52px;border-radius:16px}
+html body #modal-friends .fr-search-wrap input{height:50px;font-size:clamp(13px,3.7vw,15px)}
+html body #modal-friends .fr-filter-row button{min-height:40px;padding:7px 16px;font-size:clamp(12px,3.4vw,14px)}
+html body #modal-friends .mc-friend-name{font-size:clamp(13px,3.8vw,16px)}
+html body #modal-friends .mc-friend-state,html body #modal-friends .mc-friend-code{font-size:clamp(10.5px,3vw,12px)}
+html body #modal-friends .mc-friend-avatar{width:42px;height:42px}
+html body #modal-friends .mc-friend-action{min-height:42px;font-size:clamp(11px,3.2vw,13px);touch-action:manipulation}
+html body #modal-friends .fr-panel-title b{font-size:clamp(14px,4vw,17px)}
+html body #modal-friends .fr-panel-title small{font-size:clamp(11px,3.1vw,13px)}
+html body #modal-friends .fr-code-card .mc-friend-code-card{font-size:clamp(24px,8vw,32px)}
+html body #modal-friends .fr-code-actions button,html body #modal-friends .fr-send-request{min-height:clamp(50px,7.6dvh,62px);border-radius:16px;font-size:clamp(14px,4vw,17px);touch-action:manipulation}
+html body #modal-friends .fr-status{margin:0!important;padding:clamp(9px,1.6dvh,13px) 14px;border-radius:15px;font-size:clamp(12.5px,3.5vw,14.5px);line-height:1.7;text-align:center;border:1px solid rgba(245,212,119,.22);background:rgba(7,10,18,.5)}
+
+/* المحادثة تملأ ما تبقّى من الشاشة */
+html body #modal-friends .fr-chat-panel:not([hidden]){display:flex;flex-direction:column;min-height:0}
+html body #modal-friends .fr-chat-panel .fr-chat-slot{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+html body #modal-friends .fr-chat-panel .fr-chat-slot .mc-msgs{flex:none;height:clamp(150px,calc(var(--fr-vh,100dvh) - 500px),520px)!important;min-height:0!important;border-radius:18px}
+html body #modal-friends .fr-chat-invite{min-height:clamp(50px,7.6dvh,62px);border-radius:16px;font-size:clamp(14px,4vw,17px)}
+
+@media (max-height:620px){
+  html body #modal-friends .friends-hub::before{display:none}
+  html body #modal-friends .fr-tabs button{min-height:42px}
+}
+@media (prefers-reduced-motion:reduce){html body #modal-friends *{transition:none!important}}
+/* منع تمرير الصفحة الخلفية أثناء ظهور الشاشة */
+html.fr-immersive-on,html.fr-immersive-on body{overflow:hidden!important;overscroll-behavior:none!important}

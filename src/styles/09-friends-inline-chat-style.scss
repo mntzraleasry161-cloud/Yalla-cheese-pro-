@@ -1,0 +1,17 @@
+
+#modal-friends .fr-chat-head{display:flex;align-items:center;gap:9px;margin:1px 0 8px}
+#modal-friends .fr-chat-back{flex:none;padding:8px 10px;border:1px solid rgba(231,198,110,.38);border-radius:11px;background:#221530;color:#ffe29a;font:900 10px var(--font-main);cursor:pointer}
+#modal-friends .fr-chat-person{display:flex;align-items:center;gap:8px;min-width:0}
+#modal-friends .fr-chat-avatar{width:35px;height:35px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#e7c66e,#8a642f);color:#211532;font-size:19px}
+#modal-friends .fr-chat-person div{display:flex;flex-direction:column;min-width:0}
+#modal-friends .fr-chat-person b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe29a;font-size:12px}
+#modal-friends .fr-chat-person small{color:#bfaecb;font-size:9px}
+#modal-friends .fr-chat-live{padding:6px 8px;margin-bottom:7px;border-radius:9px;background:rgba(5,12,18,.38);color:#b9d4c7;font-size:9px;text-align:center}
+#modal-friends .fr-chat-slot .mc-msgs{height:min(44dvh,390px);min-height:210px;background:rgba(6,8,16,.64);border-color:rgba(231,198,110,.22)}
+#modal-friends .fr-chat-slot .mc-chat-in{display:flex;gap:7px;margin:8px 0 0}
+#modal-friends .fr-chat-slot .mc-field{min-width:0;border:1px solid #806a99;border-radius:11px;background:#170f24;color:#fff;font:700 12px var(--font-main);user-select:text;-webkit-user-select:text}
+#modal-friends .fr-chat-slot .mc-btn{flex:none;min-width:72px;border:1px solid #e3c477;border-radius:11px;background:linear-gradient(120deg,#ffe18b,#d29a37);color:#211532;font:900 11px var(--font-main)}
+#modal-friends .fr-chat-actions{margin-top:9px}
+#modal-friends .fr-chat-invite{min-height:44px;margin:0;border-radius:12px;font-size:12px}
+#modal-friends .mc-friend-action{min-width:44px}
+@media(max-height:650px){#modal-friends .fr-chat-slot .mc-msgs{height:34dvh;min-height:160px}}

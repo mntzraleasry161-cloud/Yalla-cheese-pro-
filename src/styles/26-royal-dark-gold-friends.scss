@@ -1,0 +1,58 @@
+
+/* ===== Royal Dark Gold — friends screen (CSS only, overrides earlier friends styles) ===== */
+html body #modal-friends.modal-overlay{--rg-gold:#e9c46a;--rg-gold-hi:#fff0b8;--rg-gold-lo:#a9761f;--rg-edge:rgba(214,173,69,.62);--rg-navy1:#193459;--rg-navy2:#0f2240;background:#0a182e!important}
+html body #modal-friends.modal-overlay>.modal-content.friends-hub{
+  background:
+    radial-gradient(110% 45% at 50% -6%,rgba(58,112,190,.38),transparent 66%),
+    radial-gradient(80% 40% at 50% 108%,rgba(214,173,69,.12),transparent 70%),
+    linear-gradient(180deg,#10264a 0%,#0b1c38 55%,#07111f 100%)!important}
+html body #modal-friends .friends-hub::before{color:rgba(233,196,106,.045);text-shadow:0 0 60px rgba(233,196,106,.08)}
+html body #modal-friends .fr-hub-head h2{color:#f5d98b;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 20px rgba(233,196,106,.28)}
+html body #modal-friends .fr-hub-head p{color:#a9bbd6}
+html body #modal-friends .fr-online-pill{border-color:rgba(233,196,106,.5);background:linear-gradient(180deg,#16315a,#0e2140);color:#f5d98b}
+html body #modal-friends .fr-auth-status,html body #modal-friends .fr-status{border-color:rgba(214,173,69,.35);background:rgba(8,20,40,.62);color:#c9d6ea}
+
+/* tabs: gold underline rail, selected tab = gold plate */
+html body #modal-friends .fr-tabs{padding:0 0 0;gap:7px;background:transparent;border:0;border-bottom:2px solid var(--rg-edge);border-radius:0;box-shadow:none;align-items:end}
+html body #modal-friends .fr-tabs button{border:1.5px solid rgba(214,173,69,.45);border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(180deg,#1a3560,#12284a);color:#d6e0f0;font-weight:900;margin-bottom:-2px}
+html body #modal-friends .fr-tabs button[aria-selected=true]{border-color:var(--rg-gold-hi);background:linear-gradient(180deg,#f9dd8f,#d9a844 58%,#b98127);color:#3a2606;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:0 -4px 14px rgba(233,196,106,.28),inset 0 1px 0 rgba(255,255,255,.55)}
+html body #modal-friends .fr-tab-count{color:#7a3b00}
+html body #modal-friends .fr-tabs button:not([aria-selected=true]) .fr-tab-count{color:#ffcb75}
+
+/* search */
+html body #modal-friends .fr-search-wrap{border:1.5px solid var(--rg-edge);background:linear-gradient(180deg,#0f2142,#0a1a33);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);color:var(--rg-gold)}
+html body #modal-friends .fr-search-wrap input{color:#dbe6f5;background:transparent}
+html body #modal-friends .fr-search-wrap input::placeholder{color:#8ea3c2}
+html body #modal-friends .fr-filter-row button{border:1.5px solid rgba(214,173,69,.45);background:linear-gradient(180deg,#183258,#102342);color:#d6e0f0;font-weight:900}
+html body #modal-friends .fr-filter-row button.active,html body #modal-friends .fr-filter-row button[aria-pressed=true]{border-color:var(--rg-gold-hi);background:linear-gradient(180deg,#f9dd8f,#c9962f);color:#3a2606}
+
+/* list container becomes transparent; each row is an ornate card */
+html body #modal-friends .mc-friends-section,html body #modal-friends .fr-list-card{background:transparent;border:0;box-shadow:none;padding:2px 0}
+html body #modal-friends .fr-code-card,html body #modal-friends .fr-add-card{border:1.5px solid var(--rg-edge);background:linear-gradient(180deg,rgba(25,52,89,.92),rgba(13,30,56,.94));box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,240,184,.12)}
+html body #modal-friends .mc-friend-row{position:relative;isolation:isolate;margin:0 0 11px;padding:13px 14px;gap:10px;border:1.5px solid var(--rg-edge);border-radius:14px;background:linear-gradient(180deg,var(--rg-navy1),var(--rg-navy2));box-shadow:0 6px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,240,184,.14),inset 0 0 22px rgba(0,0,0,.25)}
+html body #modal-friends .mc-friend-row:last-child{margin-bottom:0;border-bottom:1.5px solid var(--rg-edge)}
+html body #modal-friends .mc-friend-row::before{content:"";position:absolute;inset:3px;border-radius:11px;border:1px solid rgba(255,240,184,.13);pointer-events:none;z-index:-1}
+html body #modal-friends .mc-friend-row::after{content:"";position:absolute;inset:-1px;border-radius:14px;pointer-events:none;
+  --c:var(--rg-gold-hi);--l:15px;--t:2.5px;
+  background:
+   linear-gradient(var(--c),var(--c)) 0 0/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) 0 0/var(--t) var(--l) no-repeat,
+   linear-gradient(var(--c),var(--c)) 100% 0/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/var(--t) var(--l) no-repeat,
+   linear-gradient(var(--c),var(--c)) 0 100%/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/var(--t) var(--l) no-repeat,
+   linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/var(--t) var(--l) no-repeat;
+  opacity:.85;filter:drop-shadow(0 0 3px rgba(233,196,106,.55))}
+html body #modal-friends .mc-friend-name{color:#fff;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+html body #modal-friends .mc-friend-code{color:#9fb3d1}
+html body #modal-friends .mc-friend-empty{color:#9fb3d1;text-align:center;padding:26px 10px}
+
+/* avatar: gold ring */
+html body #modal-friends .mc-friend-avatar{width:50px;height:50px;border:0;background:radial-gradient(circle at 35% 30%,#3a6aa8,#10223f 70%);box-shadow:0 0 0 2.5px var(--rg-gold),0 0 0 4.5px #6b4a14,0 0 14px rgba(233,196,106,.45),inset 0 2px 6px rgba(0,0,0,.5)}
+
+/* gold action buttons */
+html body #modal-friends .mc-friend-action{min-width:84px;min-height:44px;padding:8px 16px;border:2px solid var(--rg-gold-hi);border-radius:11px;background:linear-gradient(180deg,#ffe596 0%,#e2ab3f 55%,#b8822a 100%);color:#3a2606;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:0 3px 0 #6f4b14,0 6px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.65)}
+html body #modal-friends .mc-friend-action:active{transform:translateY(2px);box-shadow:0 1px 0 #6f4b14,0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+html body #modal-friends .mc-friend-action.blue{border-color:rgba(233,196,106,.7);background:linear-gradient(180deg,#2c5a94,#173863);color:#ffe29a;text-shadow:0 1px 1px rgba(0,0,0,.5);box-shadow:0 3px 0 #0a1a33,0 6px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+html body #modal-friends .fr-code-actions button,html body #modal-friends .fr-send-request,html body #modal-friends .fr-chat-invite{border:2px solid var(--rg-gold-hi);background:linear-gradient(180deg,#ffe596,#d9a23a 58%,#b8822a);color:#3a2606;font-weight:900;box-shadow:0 3px 0 #6f4b14,0 6px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+html body #modal-friends .fr-add-card input,html body #modal-friends .fr-code-card input{background:#0a1a33;border:1.5px solid var(--rg-edge);color:#e6eefb}
+html body #modal-friends .fr-panel-title b,html body #modal-friends .fr-code-card .mc-friend-code-card{color:#f5d98b}
+html body #modal-friends .fr-panel-title small{color:#9fb3d1}
+html body #modal-friends button.fr-lobby-x{background:linear-gradient(180deg,#ffe596,#b8822a);box-shadow:0 4px 0 #6f4b14,0 8px 16px rgba(0,0,0,.4)}

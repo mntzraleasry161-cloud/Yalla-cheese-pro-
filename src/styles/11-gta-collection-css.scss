@@ -1,0 +1,24 @@
+
+#gameTreasures .gt-hub .hub-collection{order:7;--c1:#f2d27a;--c2:#bc842d;--c3:#734214;--sh:#44240b;--pill:#422305aa;--art:radial-gradient(circle at 28% 50%,#fff2bb 0 5%,#e6ad48 6% 14%,transparent 15%),radial-gradient(circle at 48% 50%,#8ee5ff 0 4%,#4a8cff 5% 13%,transparent 14%),linear-gradient(135deg,#6544a4,#19386e 62%,#0d1d45)}
+#gameTreasures[data-view="collection"] #gtCollectionPanel{display:block!important;animation:gtFadeIn .22s ease-out}
+#gtCollectionPanel .gta-progress-card{padding:12px 13px;margin:4px 0 12px;border:1px solid #ffdc8950;border-radius:15px;background:linear-gradient(145deg,#183b60,#0c1c34);box-shadow:inset 0 1px #ffffff17}
+#gtCollectionPanel .gta-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d8e7f3;font-size:11px;font-weight:800}
+#gtCollectionPanel .gta-progress-head b{color:#ffe29a;font-size:13px}
+#gtCollectionPanel .gta-track{height:9px;margin:9px 0 6px;border-radius:10px;background:#061225;overflow:hidden}
+#gtCollectionPanel .gta-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#48c7ef,#ffe29a);transition:width .35s ease}
+#gtCollectionPanel .gta-progress-card small{color:#b9ccde;font-size:9px;line-height:1.6}
+#gtCollectionPanel .gta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#gtCollectionPanel .gta-item{position:relative;min-width:0;padding:12px 10px;border:1px solid #ffdc8945;border-radius:15px;background:linear-gradient(150deg,#18385a,#0a1b31 75%,#241b3d);overflow:hidden}
+#gtCollectionPanel .gta-item.is-owned{border-color:#75d8b477;background:linear-gradient(150deg,#174b4b,#0a1d34 75%,#172d3e)}
+#gtCollectionPanel .gta-item-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+#gtCollectionPanel .gta-gem{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:11px;background:linear-gradient(145deg,#fbe7a5,#af7a2a);font-size:18px;box-shadow:0 3px 0 #64451f}
+#gtCollectionPanel .gta-item.is-owned .gta-gem{background:linear-gradient(145deg,#a8f2d7,#248b83);box-shadow:0 3px 0 #14504d}
+#gtCollectionPanel .gta-item b{display:block;color:#fff0c6;font-size:11px;line-height:1.45}
+#gtCollectionPanel .gta-state{display:inline-block;margin-top:2px;color:#b9ccde;font-size:8px}
+#gtCollectionPanel .gta-item.is-owned .gta-state{color:#aaf0d6}
+#gtCollectionPanel .gta-item p{min-height:29px;margin:5px 0 8px;color:#c5d8e8;font-size:9px;line-height:1.6}
+#gtCollectionPanel .gta-equip{width:100%;min-height:34px;padding:6px;border:1px solid #ffe29a;border-radius:10px;background:linear-gradient(120deg,#ffe18b,#d29a37);color:#241a0c;font:900 10px var(--font-main);cursor:pointer}
+#gtCollectionPanel .gta-equip:disabled{border-color:#70d8b3;background:linear-gradient(120deg,#b8f4df,#4ea98f);color:#092d29;cursor:default}
+#gtCollectionPanel .gta-locked{width:100%;padding:7px 5px;border:1px solid #ffffff20;border-radius:10px;background:#07182b88;color:#b9ccde;text-align:center;font-size:9px}
+@media(max-width:360px){#gtCollectionPanel .gta-grid{gap:7px}#gtCollectionPanel .gta-item{padding:10px 8px}#gtCollectionPanel .gta-item b{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#gtCollectionPanel .gta-track i{transition:none}}

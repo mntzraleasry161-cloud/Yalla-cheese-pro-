@@ -1,0 +1,24 @@
+
+#gtaCollectToast{position:fixed;z-index:2147483603;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;width:min(92vw,410px);display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #8ce7ce;border-radius:17px;background:linear-gradient(135deg,rgba(13,67,68,.98),rgba(13,35,58,.98) 68%,rgba(46,31,79,.98));box-shadow:0 14px 42px #0009,0 0 22px #70e2cb33;color:#fff;direction:rtl;opacity:0;visibility:hidden;transform:translate(-50%,-18px) scale(.97);transition:opacity .25s,transform .25s,visibility .25s;overflow:hidden;font-family:var(--font-main,"Cairo",sans-serif)}
+#gtaCollectToast:before{content:"";position:absolute;inset:-45% auto -45% -35%;width:28%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff38,transparent);pointer-events:none}
+#gtaCollectToast.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);animation:gtaToastIn .35s cubic-bezier(.2,.8,.25,1.2)}
+@keyframes gtaToastIn{from{transform:translate(-50%,-18px) scale(.95)}to{transform:translate(-50%,0) scale(1)}}
+#gtaCollectToast.complete{border-color:#ffe19a;background:linear-gradient(135deg,rgba(88,57,15,.99),rgba(30,42,74,.99) 65%,rgba(75,38,101,.99));box-shadow:0 14px 48px #000a,0 0 28px #ffd76c55}
+#gtaCollectToast.equipped{border-color:#89cfff;background:linear-gradient(135deg,rgba(21,70,108,.98),rgba(13,35,58,.98))}
+#gtaCollectToast .gta-toast-icon{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:13px;background:linear-gradient(145deg,#dfffee,#318f82);font-size:23px;box-shadow:0 3px 0 #14504d}
+#gtaCollectToast.complete .gta-toast-icon{background:linear-gradient(145deg,#fff1b8,#bd842d);box-shadow:0 3px 0 #64451f}
+#gtaCollectToast.equipped .gta-toast-icon{background:linear-gradient(145deg,#d5efff,#4288ba);box-shadow:0 3px 0 #254e6a}
+#gtaCollectToast .gta-toast-copy{position:relative;flex:1;min-width:0}
+#gtaCollectToast .gta-toast-copy b{display:block;color:#e6fff5;font-size:12px;font-weight:900;line-height:1.5}
+#gtaCollectToast.complete .gta-toast-copy b{color:#ffe7a5}
+#gtaCollectToast .gta-toast-copy small{display:block;margin-top:2px;color:#c5dce6;font-size:9px;line-height:1.6}
+#gtaToastView{position:relative;flex:none;padding:7px 9px;border:1px solid #ffe19a;border-radius:10px;background:linear-gradient(120deg,#ffe18b,#d29a37);color:#281d0a;font:900 9px var(--font-main);cursor:pointer}
+#gtaToastView[hidden]{display:none}
+#gtaCollectToast .gta-toast-close{position:absolute;top:3px;left:4px;width:20px;height:20px;border:0;background:transparent;color:#ffffffae;font-size:13px;cursor:pointer}
+#gtaCollectToast.complete .gta-toast-icon{animation:gtaTrophyPop .8s ease-in-out 2}
+@keyframes gtaTrophyPop{50%{transform:rotate(-9deg) scale(1.15);filter:drop-shadow(0 0 10px #ffdf74)}}
+#gtaCollectToast.show.complete:after{content:"✦   ✧   ✦";position:absolute;inset:auto 8px 2px auto;color:#ffe8a0;font-size:10px;letter-spacing:9px;opacity:.75;pointer-events:none}
+#gtaCollectionPanel .gta-item.gta-new-item{animation:gtaNewGlow 1.3s ease-in-out 2;border-color:#8cf0d1}
+#gtaCollectionPanel .gta-item.gta-new-item:after{content:"جديد";position:absolute;top:7px;left:7px;padding:3px 6px;border:1px solid #c1ffe9;border-radius:10px;background:#12866c;color:#effff8;font-size:8px;font-weight:900}
+@keyframes gtaNewGlow{50%{box-shadow:0 0 20px #55e4bd55, inset 0 0 12px #55e4bd20}}
+@media(prefers-reduced-motion:reduce){#gtaCollectToast.show{animation:none}#gtaCollectToast.complete .gta-toast-icon,#gtaCollectionPanel .gta-item.gta-new-item{animation:none}}

@@ -1,0 +1,60 @@
+
+/* ===== ردهة الكلان — Full Screen بنمط ردهة معركة الأونلاين (تؤثر على #modal-clan فقط) ===== */
+html body #modal-clan.modal-overlay{
+  --cl-top:env(safe-area-inset-top,0px);--cl-bot:env(safe-area-inset-bottom,0px);
+  --cl-left:env(safe-area-inset-left,0px);--cl-right:env(safe-area-inset-right,0px);
+  --cl-pad:clamp(14px,4.4vw,24px);
+  position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  z-index:1000!important;overflow:hidden!important;overscroll-behavior:none!important;
+  background:#120a22!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  transition:none!important;
+}
+html body #modal-clan.modal-overlay:not(.active){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+html body #modal-clan.modal-overlay.active{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+html body #modal-clan.modal-overlay>.modal-content.clan-hub{
+  position:relative;box-sizing:border-box;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;min-height:0!important;
+  margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;animation:none!important;
+  padding:calc(var(--cl-top) + clamp(10px,2.2dvh,18px)) calc(var(--cl-right) + var(--cl-pad)) calc(var(--cl-bot) + clamp(12px,2.6dvh,22px)) calc(var(--cl-left) + var(--cl-pad))!important;
+  gap:clamp(10px,2.1dvh,18px);
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:none!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  background:
+    radial-gradient(120% 55% at 50% -8%,rgba(214,173,69,.26),transparent 62%),
+    radial-gradient(90% 50% at 108% 58%,rgba(122,76,214,.34),transparent 60%),
+    radial-gradient(90% 50% at -10% 96%,rgba(40,120,232,.26),transparent 60%),
+    repeating-conic-gradient(rgba(255,255,255,.028) 0 25%,transparent 0 50%) 0 0/46px 46px,
+    linear-gradient(170deg,#2b1744 0%,#1a0f2e 48%,#0d0719 100%)!important;
+  color:#fff;
+}
+html body #modal-clan .clan-hub::-webkit-scrollbar{display:none;width:0;height:0}
+html body #modal-clan .clan-hub::before{content:"♞";position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:min(74vw,46dvh);line-height:1;color:rgba(245,212,119,.07);text-shadow:0 0 60px rgba(245,212,119,.12);pointer-events:none;z-index:0}
+html body #modal-clan .clan-hub>*{position:relative;z-index:1;flex:none}
+html body #modal-clan .clan-hub>.modal-close{display:none!important}
+
+/* الترويسة: الشعار والعنوان + زر الإغلاق */
+html body #modal-clan .clan-hub>.kk-clan-hero-wrap{width:clamp(76px,12dvh,110px);height:clamp(76px,12dvh,110px);margin:0 auto -4px}
+html body #modal-clan .clan-hub>h2{margin:0;text-align:center;font-size:clamp(23px,6.6vw,30px);line-height:1.25;color:#f6d98a;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 22px rgba(245,212,119,.3)}
+html body #modal-clan button.cl-lobby-x{position:absolute!important;top:calc(var(--cl-top) + clamp(10px,2.2dvh,18px));left:calc(var(--cl-left) + var(--cl-pad));z-index:3;width:48px;height:48px;display:grid;place-items:center;border:0;padding:0;border-radius:15px;cursor:pointer;font:900 24px/1 var(--font-main);color:#3b2608;background:linear-gradient(145deg,#ffe7a3,#9d6d2b);box-shadow:0 4px 0 #61421f,0 8px 16px rgba(0,0,0,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #modal-clan button.cl-lobby-x:active{transform:translateY(2px);box-shadow:0 2px 0 #61421f}
+
+/* المحتوى */
+html body #modal-clan #mc-clan-body{flex:1 1 auto;min-height:0}
+html body #modal-clan .mc-friends-section,html body #modal-clan .mc-clan-banner,html body #modal-clan .mc-clan-daily{margin:0 0 clamp(10px,1.8dvh,14px)!important;padding:clamp(12px,2.2dvh,18px);border-radius:22px;border:1.5px solid rgba(245,212,119,.38);background:rgba(10,6,20,.66);box-shadow:0 10px 26px rgba(0,0,0,.34)}
+html body #modal-clan .mc-tabs{margin:0 0 clamp(10px,1.8dvh,14px);padding:5px;border-radius:20px;border:1.5px solid rgba(245,212,119,.38);background:rgba(10,6,20,.66);box-shadow:0 10px 26px rgba(0,0,0,.34);gap:clamp(6px,1.8vw,10px)}
+html body #modal-clan .mc-tabs button{min-height:clamp(46px,7dvh,58px);border-radius:15px;font-size:clamp(13px,3.8vw,16px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #modal-clan .mc-clan-head h3{font-size:clamp(18px,5vw,22px)}
+html body #modal-clan .mc-clan-row{font-size:clamp(12.5px,3.6vw,15px);padding:10px 4px}
+html body #modal-clan .mc-clan-banner,html body #modal-clan .mc-clan-daily{font-size:clamp(12px,3.4vw,14px)}
+html body #modal-clan .mc-msgs{height:clamp(150px,calc(var(--cl-vh,100dvh) - 480px),560px);border-radius:18px}
+html body #modal-clan .mc-btn,html body #modal-clan .mc-online-btn{min-height:clamp(46px,7dvh,58px);border-radius:15px;font-size:clamp(13px,3.8vw,16px);touch-action:manipulation}
+html body #modal-clan .mc-field,html body #modal-clan input,html body #modal-clan select{min-height:46px;font-size:clamp(13px,3.7vw,15px)}
+html body #modal-clan #mc-clan-status{margin:0!important;padding:clamp(9px,1.6dvh,13px) 14px;border-radius:15px;font-size:clamp(12.5px,3.5vw,14.5px);line-height:1.7;text-align:center;border:1px solid rgba(245,212,119,.22);background:rgba(7,10,18,.5)}
+html body #modal-clan #mc-clan-status:empty{display:none}
+
+@media (max-height:620px){
+  html body #modal-clan .clan-hub::before{display:none}
+  html body #modal-clan .clan-hub>.kk-clan-hero-wrap{display:none}
+}
+html.cl-immersive-on,html.cl-immersive-on body{overflow:hidden!important;overscroll-behavior:none!important}

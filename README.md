@@ -26,3 +26,7 @@ npm run build
 ```
 
 أمر البناء يفحص الأنواع ثم يحدّث الكتلة `yc-logic` داخل `index.html`. لا تعدّل تلك الكتلة يدوياً.
+
+## الأنماط (SCSS)
+
+كل كتلة `<style data-scss="اسم">` في `index.html` مصدرها `src/styles/اسم.scss`. عدّل ملف SCSS ثم شغّل `npm run build`، ولا تعدّل الكتلة داخل `index.html`.
