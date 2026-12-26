@@ -9,6 +9,10 @@
 | `src/logic/ai.ts` | ذكاء الكمبيوتر |
 | `src/logic/levels.ts` | الخبرة والمستويات |
 | `src/logic/magic-rules.ts` | قواعد الترقية في النمط السحري |
+| `src/logic/magic-state.ts` | حالة النمط السحري وجدول النجوم |
+| `src/logic/promotion.ts` | التحقق من الترقية السحرية وتطبيقها |
+| `src/logic/league.ts` | بطولة الدوري ومكافآت الموسم |
+| `src/logic/stats.ts` | إحصاءات المباريات والإنجازات والمهام اليومية |
 
 بعد تعديل أي ملف منها:
 
