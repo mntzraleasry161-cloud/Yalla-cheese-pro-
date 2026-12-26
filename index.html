@@ -7957,6 +7957,356 @@ html body #menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#men
   global.MonsterFrames = { mount: mount, svg: svg, keys: Object.keys(THEMES), names: function (k) { return THEMES[k].name; } };
 })(window);
 </script>
+<!-- yc-logic:begin (مولَّد من src/logic — لا تعدله يدوياً) -->
+<script id="yc-logic">
+"use strict";
+var YCLogic = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/logic/index.ts
+  var index_exports = {};
+  __export(index_exports, {
+    PIECE_VALUES: () => PIECE_VALUES,
+    createAI: () => createAI,
+    createLevels: () => createLevels,
+    createMagicRules: () => createMagicRules
+  });
+
+  // src/logic/ai.ts
+  var PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  var MATE = 1e5;
+  var SLICE_MS = 10;
+  var captureFirst = (x, y) => (y.indexOf("x") >= 0 ? 1 : 0) - (x.indexOf("x") >= 0 ? 1 : 0);
+  function createAI(ctx) {
+    function evaluateBoard() {
+      let score = 0;
+      for (const row of ctx.chess().board()) {
+        for (const piece of row) {
+          if (!piece) continue;
+          const value = PIECE_VALUES[piece.type] || 0;
+          score += piece.color === "w" ? value : -value;
+        }
+      }
+      return score;
+    }
+    function legalMoves() {
+      const moves = ctx.chess().moves({ verbose: true });
+      const waiting = ctx.waitingSquare();
+      return waiting ? moves.filter((m) => m.from !== waiting) : moves;
+    }
+    function minimax(depth, alpha, beta, maximizing) {
+      const chess = ctx.chess();
+      if (chess.isCheckmate()) return chess.turn() === "w" ? -MATE : MATE;
+      if (chess.isDraw()) return 0;
+      if (depth === 0) return evaluateBoard();
+      const moves = legalMoves().map((m) => m.san);
+      if (moves.length > 2) moves.sort(captureFirst);
+      let best = maximizing ? -Infinity : Infinity;
+      for (const move of moves) {
+        chess.move(move);
+        let score;
+        try {
+          score = minimax(depth - 1, alpha, beta, !maximizing);
+        } finally {
+          chess.undo();
+        }
+        if (maximizing) {
+          best = Math.max(best, score);
+          alpha = Math.max(alpha, score);
+        } else {
+          best = Math.min(best, score);
+          beta = Math.min(beta, score);
+        }
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+    function scoreMove(move, depth, isWhite, bestScore) {
+      const chess = ctx.chess();
+      chess.move(move);
+      try {
+        return isWhite ? minimax(depth - 1, bestScore, Infinity, false) : minimax(depth - 1, -Infinity, bestScore, true);
+      } finally {
+        chess.undo();
+      }
+    }
+    function findBestMove(depth) {
+      const moves = legalMoves();
+      if (!moves.length) return null;
+      const isWhite = ctx.chess().turn() === "w";
+      let bestMove = moves[0];
+      let bestScore = isWhite ? -Infinity : Infinity;
+      for (const move of moves) {
+        const score = scoreMove(move, depth, isWhite, bestScore);
+        if (isWhite ? score > bestScore : score < bestScore) {
+          bestScore = score;
+          bestMove = move;
+        }
+      }
+      return bestMove;
+    }
+    function findBestMoveAsync(depth) {
+      return new Promise((resolve) => {
+        const moves = legalMoves();
+        if (!moves.length) {
+          resolve(null);
+          return;
+        }
+        const startFen = ctx.chess().fen();
+        const isWhite = ctx.chess().turn() === "w";
+        let bestMove = moves[0];
+        let bestScore = isWhite ? -Infinity : Infinity;
+        let i = 0;
+        const step = () => {
+          if (!ctx.inGame() || !ctx.chess() || ctx.chess().fen() !== startFen) {
+            resolve(void 0);
+            return;
+          }
+          const t0 = performance.now();
+          try {
+            while (i < moves.length) {
+              const move = moves[i++];
+              const score = scoreMove(move, depth, isWhite, bestScore);
+              if (isWhite ? score > bestScore : score < bestScore) {
+                bestScore = score;
+                bestMove = move;
+              }
+              if (performance.now() - t0 > SLICE_MS) break;
+            }
+          } catch (error) {
+            console.error("AI search error:", error);
+            resolve(bestMove);
+            return;
+          }
+          if (i >= moves.length) resolve(bestMove);
+          else setTimeout(step, 0);
+        };
+        step();
+      });
+    }
+    function findGreedyMove() {
+      const value = (m) => m.captured ? PIECE_VALUES[m.captured] : 0;
+      return legalMoves().sort((a, b) => value(b) - value(a))[0] ?? null;
+    }
+    return { legalMoves, evaluateBoard, minimax, findBestMove, findBestMoveAsync, findGreedyMove };
+  }
+
+  // src/logic/magic-rules.ts
+  var PROMOTABLE = ["q", "r", "b", "n"];
+  function createMagicRules(ctx) {
+    function hasPiece(color, type) {
+      const chess = ctx.chess();
+      if (!chess || !color) return false;
+      return chess.board().some((row) => row.some((p) => !!p && p.color === color && p.type === type));
+    }
+    function promotionCount(color, type) {
+      return Number(ctx.state()?.promotedPieces?.[color]?.[type] || 0);
+    }
+    function promotionLimit(type) {
+      return type === "q" || type === "r" ? 2 : 1;
+    }
+    function canPromoteType(color, type) {
+      if (!ctx.state() || !PROMOTABLE.includes(type)) return false;
+      if (promotionCount(color, type) >= promotionLimit(type)) return false;
+      if (type === "q" && promotionCount(color, "q") === 0 && hasPiece(color, "q")) return false;
+      return true;
+    }
+    function availablePairType(color) {
+      for (const type of ["q", "r"]) {
+        if (canPromoteType(color, type) && promotionCount(color, type) === 0) return type;
+      }
+      return null;
+    }
+    return { hasPiece, promotionCount, promotionLimit, canPromoteType, availablePairType };
+  }
+
+  // src/logic/levels.ts
+  var MAX = 100;
+  var MIN_PLIES = 10;
+  var OPP_PER_DAY = 5;
+  var COINS_PER_LEVEL = 150;
+  var AI = {
+    easy: [30, "سهل"],
+    medium: [50, "متوسط"],
+    hard: [80, "صعب"]
+  };
+  var BADGES = [
+    [1, "♟️", "مبتدئ"],
+    [10, "🥈", "مقاتل"],
+    [20, "🥇", "فارس"],
+    [30, "🛡️", "حارس الرقعة"],
+    [40, "⚔️", "قائد"],
+    [50, "💠", "أستاذ"],
+    [60, "🔮", "أستاذ كبير"],
+    [70, "🔥", "أسطورة"],
+    [80, "👑", "ملك"],
+    [90, "🐉", "إمبراطور"],
+    [100, "🌟", "سيد الشطرنج"]
+  ];
+  function need(L) {
+    return 250 + 25 * Math.max(0, L - 3);
+  }
+  function total(L) {
+    const n = Math.max(0, L - 4);
+    return 250 * (L - 1) + 25 * n * (n + 1) / 2;
+  }
+  function levelOf(xp) {
+    let L = 1;
+    while (L < MAX && xp >= total(L + 1)) L++;
+    return L;
+  }
+  function badge(L) {
+    let found = BADGES[0];
+    for (const b of BADGES) if (L >= b[0]) found = b;
+    return { at: found[0], icon: found[1], name: found[2] };
+  }
+  function once(list, key) {
+    if (list.indexOf(key) > -1) return false;
+    list.push(key);
+    if (list.length > 300) list.shift();
+    return true;
+  }
+  function createLevels(ctx) {
+    function state() {
+      const p = ctx.player();
+      let s = p.lvl;
+      if (!s || typeof s !== "object") {
+        s = p.lvl = { v: 2, log: [], games: [], puzzles: [], opp: {}, pending: null, paid: 1 };
+        const xp = Math.max(0, Number(p.xp) || 0);
+        const old = Math.min(MAX, Math.max(1, Number(p.level) || 1, Math.floor(xp / 250) + 1));
+        if (levelOf(xp) < old) p.xp = total(old) + Math.min(need(old) - 1, xp % 250);
+        s.paid = levelOf(Number(p.xp) || 0);
+      }
+      if (!Array.isArray(s.log)) s.log = [];
+      if (!Array.isArray(s.games)) s.games = [];
+      if (!Array.isArray(s.puzzles)) s.puzzles = [];
+      if (!s.opp) s.opp = {};
+      return s;
+    }
+    function info() {
+      const p = ctx.player();
+      if (!p) return null;
+      state();
+      const xp = Math.max(0, Number(p.xp) || 0);
+      const level = levelOf(xp);
+      const max = level >= MAX;
+      const into = xp - total(level);
+      const n = need(level);
+      return {
+        level,
+        xp,
+        into: max ? n : into,
+        need: n,
+        left: max ? 0 : n - into,
+        pct: max ? 100 : into / n * 100,
+        max,
+        badge: badge(level)
+      };
+    }
+    function save() {
+      try {
+        ctx.save();
+      } catch (e) {
+        console.warn("[levels:save]", e);
+      }
+    }
+    function log(source, xp, reward) {
+      const s = state();
+      s.log.unshift({ t: Date.now(), s: source, x: xp || 0, r: reward || "" });
+      if (s.log.length > 200) s.log.length = 200;
+    }
+    function add(amount, source) {
+      const p = ctx.player();
+      amount = Math.floor(Number(amount) || 0);
+      if (!p || amount <= 0) return null;
+      const s = state();
+      const before = info().level;
+      p.xp = (Number(p.xp) || 0) + amount;
+      const after = levelOf(p.xp);
+      p.level = after;
+      log(source || "خبرة", amount);
+      let bonus = 0;
+      if (after > s.paid) {
+        bonus = (after - s.paid) * COINS_PER_LEVEL;
+        s.paid = after;
+        p.coins = (Number(p.coins) || 0) + bonus;
+        log("مكافأة الترقية التلقائية", 0, "🪙 " + bonus);
+      }
+      if (after > before) {
+        const q = s.pending;
+        s.pending = { from: q ? q.from : before, to: after, bonus: (q ? q.bonus : 0) + bonus };
+      }
+      save();
+      try {
+        ctx.onXp({ amount, source, before, after });
+      } catch {
+      }
+      return { before, after, bonus };
+    }
+    function game(o) {
+      if (!ctx.player() || !o || !o.id) return 0;
+      const s = state();
+      if (!once(s.games, String(o.id))) return 0;
+      if ((o.plies | 0) < MIN_PLIES) {
+        log("مباراة أقصر من " + MIN_PLIES + " نقلات — بلا خبرة", 0);
+        save();
+        return 0;
+      }
+      if (o.online && o.opponent) {
+        const day = (/* @__PURE__ */ new Date()).toDateString();
+        let record = s.opp;
+        if (record.day !== day) s.opp = record = { day, n: {} };
+        const n = record.n;
+        n[o.opponent] = (n[o.opponent] | 0) + 1;
+        if (n[o.opponent] > OPP_PER_DAY) {
+          log("تجاوزت حد المباريات المحتسبة مع الخصم نفسه اليوم", 0);
+          save();
+          return 0;
+        }
+      }
+      let xp = 20;
+      let label = "إكمال مباراة";
+      if (o.result === "win") {
+        const a = AI[o.difficulty] || AI.medium;
+        xp += o.online ? 100 : a[0];
+        label = o.online ? "فوز أونلاين" : "فوز على الكمبيوتر (" + a[1] + ")";
+      } else if (o.result === "draw") {
+        xp += 25;
+        label = "تعادل" + (o.online ? " أونلاين" : "");
+      } else {
+        label = "إكمال مباراة" + (o.online ? " أونلاين" : "");
+      }
+      add(xp, label);
+      return xp;
+    }
+    function puzzle(level) {
+      if (!ctx.player()) return 0;
+      if (!once(state().puzzles, "p" + level)) return 0;
+      add(40, "حل لغز المرحلة " + level);
+      return 40;
+    }
+    return { MAX, need, total, levelOf, badge, BADGES, info, add, game, puzzle, state, log, save };
+  }
+  return __toCommonJS(index_exports);
+})();
+</script>
+<!-- yc-logic:end -->
 <script>
 /* YALLA CHESS PRO — all JavaScript from the original file, in original order */
 
@@ -8106,48 +8456,12 @@ try{
 try{
 /* ===== نظام المستويات: المنطق (الخبرة، المنحنى، السجل، منع التكرار) ===== */
 (function(){"use strict";
-var MAX=100; /* للتوسع مستقبلاً يكفي رفع هذا الرقم */
-/* خبرة الانتقال من المستوى L إلى L+1: 250 للمستويات 1-3 ثم تزيد 25 لكل مستوى */
-function need(L){return 250+25*Math.max(0,L-3)}
-function total(L){var n=Math.max(0,L-4);return 250*(L-1)+25*n*(n+1)/2}
-function levelOf(xp){var L=1;while(L<MAX&&xp>=total(L+1))L++;return L}
-var BADGES=[[1,"♟️","مبتدئ"],[10,"🥈","مقاتل"],[20,"🥇","فارس"],[30,"🛡️","حارس الرقعة"],[40,"⚔️","قائد"],[50,"💠","أستاذ"],[60,"🔮","أستاذ كبير"],[70,"🔥","أسطورة"],[80,"👑","ملك"],[90,"🐉","إمبراطور"],[100,"🌟","سيد الشطرنج"]];
-function badge(L){var b=BADGES[0];BADGES.forEach(function(x){if(L>=x[0])b=x});return{at:b[0],icon:b[1],name:b[2]}}
-function pd(){return window.playerData}
-function st(){var p=pd(),s=p.lvl;
- if(!s||typeof s!=="object"){s=p.lvl={v:2,log:[],games:[],puzzles:[],opp:{},pending:null,paid:1};
-  /* ترحيل لمرة واحدة: لا يفقد اللاعب القديم مستواه مع المنحنى الجديد */
-  var xp=Math.max(0,Number(p.xp)||0),old=Math.min(MAX,Math.max(1,Number(p.level)||1,Math.floor(xp/250)+1));
-  if(levelOf(xp)<old)p.xp=total(old)+Math.min(need(old)-1,xp%250);
-  s.paid=levelOf(Number(p.xp)||0)}
- if(!Array.isArray(s.log))s.log=[];if(!Array.isArray(s.games))s.games=[];if(!Array.isArray(s.puzzles))s.puzzles=[];if(!s.opp)s.opp={};
- return s}
-function info(){if(!pd())return null;st();var xp=Math.max(0,Number(pd().xp)||0),L=levelOf(xp),top=L>=MAX,into=xp-total(L),n=need(L);
- return{level:L,xp:xp,into:top?n:into,need:n,left:top?0:n-into,pct:top?100:into/n*100,max:top,badge:badge(L)}}
-function save(){try{window.savePlayerData&&window.savePlayerData()}catch(e){console.warn("[levels:save]",e)}}
-function log(src,xp,reward){var s=st();s.log.unshift({t:Date.now(),s:src,x:xp||0,r:reward||""});if(s.log.length>200)s.log.length=200}
-/* الدالة الوحيدة التي تضيف خبرة. لا تقبل قيماً سالبة: لا خسارة للخبرة أو المستوى */
-function add(amount,src){var p=pd();amount=Math.floor(Number(amount)||0);if(!p||amount<=0)return null;var s=st();
- var before=info().level;p.xp=(Number(p.xp)||0)+amount;var after=levelOf(p.xp);p.level=after;log(src||"خبرة",amount);
- var bonus=0;if(after>s.paid){bonus=(after-s.paid)*150;s.paid=after;p.coins=(Number(p.coins)||0)+bonus;log("مكافأة الترقية التلقائية",0,"🪙 "+bonus)}
- if(after>before){var q=s.pending;s.pending={from:q?q.from:before,to:after,bonus:(q?q.bonus:0)+bonus}}
- save();try{window.dispatchEvent(new CustomEvent("kk:xp",{detail:{amount:amount,source:src,before:before,after:after}}))}catch(e){}
- return{before:before,after:after,bonus:bonus}}
-function once(list,key){if(list.indexOf(key)>-1)return false;list.push(key);if(list.length>300)list.shift();return true}
-var MIN_PLIES=10,OPP_PER_DAY=5;
-var AI={easy:[30,"سهل"],medium:[50,"متوسط"],hard:[80,"صعب"]};
-/* مباراة منتهية. result: win | loss | draw */
-function game(o){if(!pd()||!o||!o.id)return 0;var s=st();if(!once(s.games,String(o.id)))return 0;
- if((o.plies|0)<MIN_PLIES){log("مباراة أقصر من "+MIN_PLIES+" نقلات — بلا خبرة",0);save();return 0}
- if(o.online&&o.opponent){var d=new Date().toDateString(),r=s.opp;if(r.day!==d)s.opp=r={day:d,n:{}};r.n[o.opponent]=(r.n[o.opponent]|0)+1;
-  if(r.n[o.opponent]>OPP_PER_DAY){log("تجاوزت حد المباريات المحتسبة مع الخصم نفسه اليوم",0);save();return 0}}
- var xp=20,label="إكمال مباراة";
- if(o.result==="win"){var a=AI[o.difficulty]||AI.medium;xp+=o.online?100:a[0];label=o.online?"فوز أونلاين":"فوز على الكمبيوتر ("+a[1]+")"}
- else if(o.result==="draw"){xp+=25;label="تعادل"+(o.online?" أونلاين":"")}
- else label="إكمال مباراة"+(o.online?" أونلاين":"");
- add(xp,label);return xp}
-function puzzle(level){if(!pd())return 0;if(!once(st().puzzles,"p"+level))return 0;add(40,"حل لغز المرحلة "+level);return 40}
-window.KKLevels={MAX:MAX,need:need,total:total,levelOf:levelOf,badge:badge,BADGES:BADGES,info:info,add:add,game:game,puzzle:puzzle,state:st,log:log,save:save};
+/* المنطق في src/logic/levels.ts */
+window.KKLevels=YCLogic.createLevels({
+ player:function(){return window.playerData},
+ save:function(){window.savePlayerData&&window.savePlayerData()},
+ onXp:function(detail){window.dispatchEvent(new CustomEvent("kk:xp",{detail:detail}))}
+});
 })();
 }catch(e){console.error("[kk-levels-core]",e)}
 
@@ -8225,7 +8539,7 @@ window.kokResetAccount=function(){
  step(()=>document.querySelectorAll(".modal-overlay.active").forEach(e=>e.classList.remove("active")));
  step(()=>{const g=document.getElementById("loginScreen"),m=document.getElementById("menuScreen");if(g){g.style.display="flex";if(m)m.style.display="none"}});
 };
-currentCustom={...playerData.customization};currentCustom={...playerData.customization};let scene,camera,renderer,controls;let pieces,board3D=null,squares=[],holder=null;let sun,hemi,fill;let chess=null;let gameMode="classic";let magicState=null;let magicStarVisual=null;let magicPlyCount=0;let magicUndoStack=[];let pendingGameDifficulty="medium";function resetMagicState(){magicPlyCount=0;magicUndoStack=[];magicState={BlueStarSpawned:false,GreenStarSpawned:false,GoldStarSpawned:false,BlueStarCollected:false,GreenStarCollected:false,GoldStarCollected:false,BlueStarUsed:false,GreenStarUsed:false,GoldStarUsed:false,activeStar:null,blueAt:7+Math.floor(Math.random()*7),greenAt:12+Math.floor(Math.random()*9),goldAt:18+Math.floor(Math.random()*9),promotionCounts:{w:0,b:0},promotedPieces:{w:{q:0,r:0,b:0,n:0},b:{q:0,r:0,b:0,n:0}},waitingPawns:{w:null,b:null},extraTurnColor:null};removeMagicStarVisual();updateMagicHUD()}function magicNotice(kind,msg){const old=document.querySelector(".mc-star-notice");if(old)old.remove();const el=document.createElement("div");el.className="mc-star-notice "+kind;el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2500)}function magicFx(type,event){const colors={blue:"#54cfff",green:"#76f0a0",gold:"#ffe27a"};const color=colors[type]||colors.gold;const burst=document.createElement("div");burst.className="kk-magic-burst";burst.style.setProperty("--burst",color);if(event==="expire")burst.style.filter="saturate(.55)";document.body.appendChild(burst);setTimeout(()=>burst.remove(),850);try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;osc.type=event==="expire"?"sine":"triangle";const base=type==="blue"?660:type==="green"?784:988;osc.frequency.setValueAtTime(event==="expire"?base*.72:base,now);osc.frequency.exponentialRampToValueAtTime(event==="expire"?base*.42:base*1.5,now+.22);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(event==="expire"?.045:.09,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+(event==="expire"?.28:.42));osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.48);setTimeout(()=>{try{ctx.close()}catch(e){}},700)}catch(e){}}function updateMagicHUD(){const hud=document.getElementById("mc-magic-hud");if(!hud)return;if(gameMode!=="magic"||!inGame){hud.classList.remove("active");return}hud.classList.add("active");const a=magicState?.activeStar;const next=a?(a.type==="blue"?"🔵 النجمة الزرقاء على الرقعة":a.type==="green"?"🟢 النجمة الخضراء على الرقعة":"🟡 النجمة الذهبية على الرقعة"):!magicState?.BlueStarSpawned?"النجمة الزرقاء تقترب":!magicState?.GreenStarSpawned?"النجمة الخضراء تقترب":!magicState?.GoldStarSpawned?"النجمة الذهبية تقترب":"لا توجد نجمة نشطة";const target=a?magicPlyCount:(!magicState?.BlueStarSpawned?magicState?.blueAt:magicState?.greenAt)||1;const base=a?0:(!magicState?.BlueStarSpawned?0:magicState?.blueAt)||0;const span=Math.max(1,target-base);const progress=Math.max(0,Math.min(100,Math.round((magicPlyCount-base)/span*100)));const blue=magicState?.BlueStarCollected?"✓":"—",green=magicState?.GreenStarCollected?"✓":"—",gold=magicState?.GoldStarCollected?"✓":"—";hud.innerHTML='<span class="kk-magic-title">✨ '+next+'</span><span class="kk-magic-progress">⚡ تقدم السحر: '+progress+'% · النقلة '+magicPlyCount+'</span><span class="kk-magic-inventory"><b class="blue">🔵 '+blue+'</b><b class="green">🟢 '+green+'</b><b class="gold">🟡 '+gold+'</b></span>'}function removeMagicStarVisual(){if(magicStarVisual&&scene){scene.remove(magicStarVisual);magicStarVisual.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}magicStarVisual=null}function createMagicStarTexture(type){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),blue=type==="blue";const gold=type==="gold",color=blue?"#54cfff":gold?"#ffe27a":"#76f0a0",deep=blue?"#1677d2":gold?"#b87916":"#15905b";x.clearRect(0,0,256,256);const g=x.createRadialGradient(128,128,8,128,128,124);g.addColorStop(0,"rgba(255,255,255,.98)");g.addColorStop(.22,color);g.addColorStop(.62,blue?"rgba(45,155,255,.78)":"rgba(53,218,137,.78)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(128,128,124,0,Math.PI*2);x.fill();x.save();x.translate(128,128);x.rotate(-Math.PI/2);x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2===0?94:39;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();const star=x.createLinearGradient(0,-94,0,94);star.addColorStop(0,"#ffffff");star.addColorStop(.42,color);star.addColorStop(1,deep);x.fillStyle=star;x.shadowColor=color;x.shadowBlur=18;x.fill();x.lineWidth=4;x.strokeStyle="rgba(255,255,255,.9)";x.stroke();x.restore();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}function createMagicStarVisual(type,square){removeMagicStarVisual();if(!scene||!THREE)return;const pos=position(square),group=new THREE.Group;const texture=createMagicStarTexture(type);texture.anisotropy=renderer?.capabilities?.getMaxAnisotropy?.()||1;const plane=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.04,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));plane.rotation.x=-Math.PI/2;plane.position.y=.055;group.position.set(pos.x,0,pos.z);group.userData.magicType=type;group.userData.is2D=true;group.userData.isBoardPrinted=true;group.add(plane);scene.add(group);magicStarVisual=group}function spawnMagicStar(type){if(gameMode!=="magic"||!magicState||magicState.activeStar||!chess)return false;const candidates=[];for(const m of chess.moves({verbose:true})){if(!chess.get(m.to)&&!["k"].includes(chess.get(m.to)?.type)){const f=files.indexOf(m.to[0]),r=Number(m.to[1]);let safe=true;for(let br=0;br<8;br++)for(let bf=0;bf<8;bf++){const kp=chess.board()[br][bf];if(kp&&kp.type==="k"&&Math.max(Math.abs(f-bf),Math.abs((r-1)-(7-br)))<=1)safe=false}if(safe)candidates.push(m.to)}}const unique=[...new Set(candidates)];if(!unique.length)return false;const square=unique[Math.floor(Math.random()*unique.length)];magicState.activeStar={type,square,bornPly:magicPlyCount,expiresAt:magicPlyCount+6};if(type==="blue"){magicState.BlueStarSpawned=true;magicNotice("blue","🔵 BLUE STAR APPEARED")}else if(type==="green"){magicState.GreenStarSpawned=true;magicNotice("green","🟢 GREEN STAR APPEARED")}else{magicState.GoldStarSpawned=true;magicNotice("gold","🟡 GOLD STAR APPEARED")}createMagicStarVisual(type,square);updateMagicHUD();return true}function maybeSpawnMagicStar(){if(gameMode!=="magic"||!magicState)return;if(magicState.activeStar){if(magicPlyCount>=(magicState.activeStar.expiresAt||Infinity)){const expired=magicState.activeStar.type;magicState.activeStar=null;removeMagicStarVisual();magicFx(expired,"expire");magicNotice(expired,"⏳ انتهت مدة النجمة السحرية");updateMagicHUD()}return}if(!magicState.BlueStarSpawned&&magicPlyCount===magicState.blueAt-1){magicNotice("blue","🔵 ستظهر النجمة الزرقاء في النقلة القادمة")}if(!magicState.GreenStarSpawned&&magicPlyCount===magicState.greenAt-1){magicNotice("green","🟢 ستظهر النجمة الخضراء في النقلة القادمة")}if(!magicState.GoldStarSpawned&&magicPlyCount===magicState.goldAt-1){magicNotice("gold","🟡 ستظهر النجمة الذهبية في النقلة القادمة")}if(!magicState.BlueStarSpawned&&magicPlyCount>=magicState.blueAt){spawnMagicStar("blue");return}if(!magicState.GreenStarSpawned&&magicPlyCount>=magicState.greenAt){spawnMagicStar("green");return}if(!magicState.GoldStarSpawned&&magicPlyCount>=magicState.goldAt){spawnMagicStar("gold");return}}function getMagicOneSquareMove(color){if(!chess)return null;const fen=chess.fen().split(" ");fen[1]=color;let probe;try{probe=new Chess(fen.join(" "))}catch(e){return null}const options=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=probe.board()[r][f];if(!p||p.color!==color)continue;const from=files[f]+(8-r);for(const m of probe.moves({square:from,verbose:true})){const df=Math.abs(files.indexOf(m.to[0])-files.indexOf(m.from[0]));const dr=Math.abs(Number(m.to[1])-Number(m.from[1]));if(Math.max(df,dr)===1&&!m.promotion)options.push(m)}}if(!options.length)return null;const chosen=options[Math.floor(Math.random()*options.length)];const result=probe.move({from:chosen.from,to:chosen.to});if(!result)return null;return probe.fen()}function magicHasPiece(color,type){if(!chess||!color)return false;return chess.board().some(row=>row.some(piece=>piece&&piece.color===color&&piece.type===type))}function magicHasQueen(color){return magicHasPiece(color,"q")}function magicPromotionCount(color,type){return Number(magicState?.promotedPieces?.[color]?.[type]||0)}function magicPromotionLimit(type){return type==="q"||type==="r"?2:1}function magicCanPromoteType(color,type){if(!magicState||!["q","r","b","n"].includes(type))return false;if(magicPromotionCount(color,type)>=magicPromotionLimit(type))return false;if(type==="q"&&magicPromotionCount(color,"q")===0&&magicHasQueen(color))return false;return true}function magicAvailablePairType(color){if(magicCanPromoteType(color,"q")&&magicPromotionCount(color,"q")===0)return"q";if(magicCanPromoteType(color,"r")&&magicPromotionCount(color,"r")===0)return"r";return null}function updateMagicPromotionChoices(){if(gameMode!=="magic"||!magicState)return;const color=chess?.turn()||playerColor;const waiting=!!magicState.waitingPawns?.[color];const pairType=waiting?magicCanPromoteType(color,"q")&&magicPromotionCount(color,"q")===0?"q":magicCanPromoteType(color,"r")&&magicPromotionCount(color,"r")===0?"r":null:null;document.querySelectorAll('#promotion button[onclick^="promote"]').forEach(btn=>{const type=(btn.getAttribute("onclick").match(/promote\('([qrbn])'\)/)||[])[1];if(!type)return;let allowed=false,title="";if(waiting){allowed=!!pairType&&type===pairType;title=allowed?type==="q"?"سيحصل الجنديان على ملكتين":"سيحصل الجنديان على قلعتين":"هذا النوع غير متاح أو وصل إلى الحد المسموح"}else if(type==="q"||type==="r"){allowed=magicCanPromoteType(color,type)&&magicPromotionCount(color,type)===0;title=type==="q"&&!allowed&&magicHasQueen(color)?"يجب أن تموت الملكة الأصلية أولاً":allowed?"انتظر الجندي الأول ثم أوصل الجندي الثاني":"اكتمل الحد المسموح لهذه القطعة"}else{allowed=magicCanPromoteType(color,type);title=allowed?"ترقية واحدة فقط من هذا النوع في المباراة":"اكتمل الحد المسموح لهذه القطعة"}btn.disabled=!allowed;btn.style.opacity=allowed?"1":".35";btn.title=title});const waitBtn=document.getElementById("mc-wait-promotion");const canWait=!waiting&&!!magicAvailablePairType(color);if(waitBtn){waitBtn.style.display=canWait?"inline-flex":"none";waitBtn.disabled=!canWait}}function openGameModePicker(diff){pendingGameDifficulty=diff||document.getElementById("ccDifficulty")?.value||"medium";const p=document.getElementById("mc-mode-picker");refreshMagicCard();if(p)p.classList.add("active")}function closeGameModePicker(){document.getElementById("mc-mode-picker")?.classList.remove("active")}const MAGIC_MIN_LEVEL=1;
+currentCustom={...playerData.customization};currentCustom={...playerData.customization};let scene,camera,renderer,controls;let pieces,board3D=null,squares=[],holder=null;let sun,hemi,fill;let chess=null;let gameMode="classic";let magicState=null;let magicStarVisual=null;let magicPlyCount=0;let magicUndoStack=[];let pendingGameDifficulty="medium";function resetMagicState(){magicPlyCount=0;magicUndoStack=[];magicState={BlueStarSpawned:false,GreenStarSpawned:false,GoldStarSpawned:false,BlueStarCollected:false,GreenStarCollected:false,GoldStarCollected:false,BlueStarUsed:false,GreenStarUsed:false,GoldStarUsed:false,activeStar:null,blueAt:7+Math.floor(Math.random()*7),greenAt:12+Math.floor(Math.random()*9),goldAt:18+Math.floor(Math.random()*9),promotionCounts:{w:0,b:0},promotedPieces:{w:{q:0,r:0,b:0,n:0},b:{q:0,r:0,b:0,n:0}},waitingPawns:{w:null,b:null},extraTurnColor:null};removeMagicStarVisual();updateMagicHUD()}function magicNotice(kind,msg){const old=document.querySelector(".mc-star-notice");if(old)old.remove();const el=document.createElement("div");el.className="mc-star-notice "+kind;el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2500)}function magicFx(type,event){const colors={blue:"#54cfff",green:"#76f0a0",gold:"#ffe27a"};const color=colors[type]||colors.gold;const burst=document.createElement("div");burst.className="kk-magic-burst";burst.style.setProperty("--burst",color);if(event==="expire")burst.style.filter="saturate(.55)";document.body.appendChild(burst);setTimeout(()=>burst.remove(),850);try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;osc.type=event==="expire"?"sine":"triangle";const base=type==="blue"?660:type==="green"?784:988;osc.frequency.setValueAtTime(event==="expire"?base*.72:base,now);osc.frequency.exponentialRampToValueAtTime(event==="expire"?base*.42:base*1.5,now+.22);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(event==="expire"?.045:.09,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+(event==="expire"?.28:.42));osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.48);setTimeout(()=>{try{ctx.close()}catch(e){}},700)}catch(e){}}function updateMagicHUD(){const hud=document.getElementById("mc-magic-hud");if(!hud)return;if(gameMode!=="magic"||!inGame){hud.classList.remove("active");return}hud.classList.add("active");const a=magicState?.activeStar;const next=a?(a.type==="blue"?"🔵 النجمة الزرقاء على الرقعة":a.type==="green"?"🟢 النجمة الخضراء على الرقعة":"🟡 النجمة الذهبية على الرقعة"):!magicState?.BlueStarSpawned?"النجمة الزرقاء تقترب":!magicState?.GreenStarSpawned?"النجمة الخضراء تقترب":!magicState?.GoldStarSpawned?"النجمة الذهبية تقترب":"لا توجد نجمة نشطة";const target=a?magicPlyCount:(!magicState?.BlueStarSpawned?magicState?.blueAt:magicState?.greenAt)||1;const base=a?0:(!magicState?.BlueStarSpawned?0:magicState?.blueAt)||0;const span=Math.max(1,target-base);const progress=Math.max(0,Math.min(100,Math.round((magicPlyCount-base)/span*100)));const blue=magicState?.BlueStarCollected?"✓":"—",green=magicState?.GreenStarCollected?"✓":"—",gold=magicState?.GoldStarCollected?"✓":"—";hud.innerHTML='<span class="kk-magic-title">✨ '+next+'</span><span class="kk-magic-progress">⚡ تقدم السحر: '+progress+'% · النقلة '+magicPlyCount+'</span><span class="kk-magic-inventory"><b class="blue">🔵 '+blue+'</b><b class="green">🟢 '+green+'</b><b class="gold">🟡 '+gold+'</b></span>'}function removeMagicStarVisual(){if(magicStarVisual&&scene){scene.remove(magicStarVisual);magicStarVisual.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}magicStarVisual=null}function createMagicStarTexture(type){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),blue=type==="blue";const gold=type==="gold",color=blue?"#54cfff":gold?"#ffe27a":"#76f0a0",deep=blue?"#1677d2":gold?"#b87916":"#15905b";x.clearRect(0,0,256,256);const g=x.createRadialGradient(128,128,8,128,128,124);g.addColorStop(0,"rgba(255,255,255,.98)");g.addColorStop(.22,color);g.addColorStop(.62,blue?"rgba(45,155,255,.78)":"rgba(53,218,137,.78)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(128,128,124,0,Math.PI*2);x.fill();x.save();x.translate(128,128);x.rotate(-Math.PI/2);x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2===0?94:39;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();const star=x.createLinearGradient(0,-94,0,94);star.addColorStop(0,"#ffffff");star.addColorStop(.42,color);star.addColorStop(1,deep);x.fillStyle=star;x.shadowColor=color;x.shadowBlur=18;x.fill();x.lineWidth=4;x.strokeStyle="rgba(255,255,255,.9)";x.stroke();x.restore();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}function createMagicStarVisual(type,square){removeMagicStarVisual();if(!scene||!THREE)return;const pos=position(square),group=new THREE.Group;const texture=createMagicStarTexture(type);texture.anisotropy=renderer?.capabilities?.getMaxAnisotropy?.()||1;const plane=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.04,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));plane.rotation.x=-Math.PI/2;plane.position.y=.055;group.position.set(pos.x,0,pos.z);group.userData.magicType=type;group.userData.is2D=true;group.userData.isBoardPrinted=true;group.add(plane);scene.add(group);magicStarVisual=group}function spawnMagicStar(type){if(gameMode!=="magic"||!magicState||magicState.activeStar||!chess)return false;const candidates=[];for(const m of chess.moves({verbose:true})){if(!chess.get(m.to)&&!["k"].includes(chess.get(m.to)?.type)){const f=files.indexOf(m.to[0]),r=Number(m.to[1]);let safe=true;for(let br=0;br<8;br++)for(let bf=0;bf<8;bf++){const kp=chess.board()[br][bf];if(kp&&kp.type==="k"&&Math.max(Math.abs(f-bf),Math.abs((r-1)-(7-br)))<=1)safe=false}if(safe)candidates.push(m.to)}}const unique=[...new Set(candidates)];if(!unique.length)return false;const square=unique[Math.floor(Math.random()*unique.length)];magicState.activeStar={type,square,bornPly:magicPlyCount,expiresAt:magicPlyCount+6};if(type==="blue"){magicState.BlueStarSpawned=true;magicNotice("blue","🔵 BLUE STAR APPEARED")}else if(type==="green"){magicState.GreenStarSpawned=true;magicNotice("green","🟢 GREEN STAR APPEARED")}else{magicState.GoldStarSpawned=true;magicNotice("gold","🟡 GOLD STAR APPEARED")}createMagicStarVisual(type,square);updateMagicHUD();return true}function maybeSpawnMagicStar(){if(gameMode!=="magic"||!magicState)return;if(magicState.activeStar){if(magicPlyCount>=(magicState.activeStar.expiresAt||Infinity)){const expired=magicState.activeStar.type;magicState.activeStar=null;removeMagicStarVisual();magicFx(expired,"expire");magicNotice(expired,"⏳ انتهت مدة النجمة السحرية");updateMagicHUD()}return}if(!magicState.BlueStarSpawned&&magicPlyCount===magicState.blueAt-1){magicNotice("blue","🔵 ستظهر النجمة الزرقاء في النقلة القادمة")}if(!magicState.GreenStarSpawned&&magicPlyCount===magicState.greenAt-1){magicNotice("green","🟢 ستظهر النجمة الخضراء في النقلة القادمة")}if(!magicState.GoldStarSpawned&&magicPlyCount===magicState.goldAt-1){magicNotice("gold","🟡 ستظهر النجمة الذهبية في النقلة القادمة")}if(!magicState.BlueStarSpawned&&magicPlyCount>=magicState.blueAt){spawnMagicStar("blue");return}if(!magicState.GreenStarSpawned&&magicPlyCount>=magicState.greenAt){spawnMagicStar("green");return}if(!magicState.GoldStarSpawned&&magicPlyCount>=magicState.goldAt){spawnMagicStar("gold");return}}function getMagicOneSquareMove(color){if(!chess)return null;const fen=chess.fen().split(" ");fen[1]=color;let probe;try{probe=new Chess(fen.join(" "))}catch(e){return null}const options=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=probe.board()[r][f];if(!p||p.color!==color)continue;const from=files[f]+(8-r);for(const m of probe.moves({square:from,verbose:true})){const df=Math.abs(files.indexOf(m.to[0])-files.indexOf(m.from[0]));const dr=Math.abs(Number(m.to[1])-Number(m.from[1]));if(Math.max(df,dr)===1&&!m.promotion)options.push(m)}}if(!options.length)return null;const chosen=options[Math.floor(Math.random()*options.length)];const result=probe.move({from:chosen.from,to:chosen.to});if(!result)return null;return probe.fen()}/* قواعد الترقية السحرية: src/logic/magic-rules.ts */var __ycMagic;function __ycRules(){return __ycMagic||(__ycMagic=YCLogic.createMagicRules({chess:()=>chess,state:()=>magicState}))}function magicHasQueen(color){return __ycRules().hasPiece(color,"q")}function magicPromotionCount(color,type){return __ycRules().promotionCount(color,type)}function magicCanPromoteType(color,type){return __ycRules().canPromoteType(color,type)}function magicAvailablePairType(color){return __ycRules().availablePairType(color)}function updateMagicPromotionChoices(){if(gameMode!=="magic"||!magicState)return;const color=chess?.turn()||playerColor;const waiting=!!magicState.waitingPawns?.[color];const pairType=waiting?magicCanPromoteType(color,"q")&&magicPromotionCount(color,"q")===0?"q":magicCanPromoteType(color,"r")&&magicPromotionCount(color,"r")===0?"r":null:null;document.querySelectorAll('#promotion button[onclick^="promote"]').forEach(btn=>{const type=(btn.getAttribute("onclick").match(/promote\('([qrbn])'\)/)||[])[1];if(!type)return;let allowed=false,title="";if(waiting){allowed=!!pairType&&type===pairType;title=allowed?type==="q"?"سيحصل الجنديان على ملكتين":"سيحصل الجنديان على قلعتين":"هذا النوع غير متاح أو وصل إلى الحد المسموح"}else if(type==="q"||type==="r"){allowed=magicCanPromoteType(color,type)&&magicPromotionCount(color,type)===0;title=type==="q"&&!allowed&&magicHasQueen(color)?"يجب أن تموت الملكة الأصلية أولاً":allowed?"انتظر الجندي الأول ثم أوصل الجندي الثاني":"اكتمل الحد المسموح لهذه القطعة"}else{allowed=magicCanPromoteType(color,type);title=allowed?"ترقية واحدة فقط من هذا النوع في المباراة":"اكتمل الحد المسموح لهذه القطعة"}btn.disabled=!allowed;btn.style.opacity=allowed?"1":".35";btn.title=title});const waitBtn=document.getElementById("mc-wait-promotion");const canWait=!waiting&&!!magicAvailablePairType(color);if(waitBtn){waitBtn.style.display=canWait?"inline-flex":"none";waitBtn.disabled=!canWait}}function openGameModePicker(diff){pendingGameDifficulty=diff||document.getElementById("ccDifficulty")?.value||"medium";const p=document.getElementById("mc-mode-picker");refreshMagicCard();if(p)p.classList.add("active")}function closeGameModePicker(){document.getElementById("mc-mode-picker")?.classList.remove("active")}const MAGIC_MIN_LEVEL=1;
 function magicLevel(){return Math.max(1,Number(playerData.level)||1)}
 function magicUnlocked(){return magicLevel()>=MAGIC_MIN_LEVEL}
 function magicLockMsg(){return document.documentElement.lang==="en"?"🔒 Magic mode unlocks at level "+MAGIC_MIN_LEVEL+" (you are level "+magicLevel()+")":"🔒 النمط السحري يفتح عند المستوى "+MAGIC_MIN_LEVEL+" — مستواك الآن "+magicLevel()}
@@ -9505,11 +9819,7 @@ performMove=function(move){
  showToast(iceWing?"❄️ أجنحة ملك الجليد تحمل القطعة إلى المربع المختار":blueFireWing?"🔥 أجنحة النار الزرقاء تحمل القطعة إلى المربع المختار":fireWing?"🔥 جناح تنين النار يحمل القطعة إلى المربع المختار":"🪽 الجناح الملكي يحمل القطعة إلى المربع المختار");
  requestAnimationFrame(fly);
 };
-function promote(pieceType){if(!pendingPromotionMove)return;if(gameMode==="magic"&&magicState){const color=chess.turn();const hasWaitingPawn=!!magicState.waitingPawns?.[color];if(pieceType==="wait"){if(hasWaitingPawn||!magicAvailablePairType(color))return;const mv={...pendingPromotionMove,promotion:"n",magicWait:true};pendingPromotionMove=null;document.getElementById("promotion").style.display="none";performMove(mv);showToast("⏳ الجندي ينتظر وصول الجندي الثاني — اختر نوع القطعة عند وصوله");return}if(hasWaitingPawn){const allowedType=magicAvailablePairType(color);if(pieceType!==allowedType){showToast(allowedType==="q"?"👑 اختر الملكة ليصبح الجنديان ملكتين":"🏰 اختر القلعة ليصبح الجنديان قلعتين");return}}else if(pieceType==="q"||pieceType==="r"||!magicCanPromoteType(color,pieceType)){showToast(pieceType==="q"&&magicHasQueen(color)?"👑 يجب أن تموت الملكة الأصلية أولاً":"🔒 وصلت إلى الحد المسموح لترقية هذه القطعة");return}}const mv={...pendingPromotionMove,promotion:pieceType};pendingPromotionMove=null;document.getElementById("promotion").style.display="none";performMove(mv)}function cancelPromotion(){pendingPromotionMove=null;clearMoveStars();document.getElementById("promotion").style.display="none";resetColors()}const __kkBasicMeter={whiteMs:0,blackMs:0,activeColor:"w",lastAt:0,running:false,interval:0};function __kkEnsureBasicMeters(){if(document.getElementById("kk-basic-meters"))return;const anchor=document.getElementById("status");if(!anchor||!anchor.parentNode)return;const style=document.createElement("style");style.textContent="#kk-basic-meters{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;margin:8px auto 10px;padding:8px 10px;max-width:560px;border:1px solid #555a60;border-radius:8px;background:#202327;color:#d6d6d3;font:12px/1.4 Arial,sans-serif;direction:rtl}#kk-basic-meters .kkm-side{display:flex;gap:5px;align-items:center;padding:3px 5px;border-bottom:2px solid transparent}#kk-basic-meters .kkm-side.active{border-color:#aaa18a;color:#f0e7ce}#kk-basic-meters .kkm-side b{font-variant-numeric:tabular-nums;direction:ltr}#kk-basic-meters .kkm-detail{color:#c0c2c4}#kk-basic-summary{margin:8px auto 12px;padding:8px 10px;max-width:440px;border:1px solid #555a60;border-radius:7px;background:#202327;color:#d6d6d3;font:12px/1.8 Arial,sans-serif;text-align:center}";document.head.appendChild(style);const box=document.createElement("div");box.id="kk-basic-meters";box.setAttribute("aria-label","عدادات المباراة");box.innerHTML='<div class="kkm-side" id="kkm-white-side"><span>الأبيض</span><b id="kkm-white-clock">00:00</b></div><div class="kkm-side" id="kkm-black-side"><span>الأسود</span><b id="kkm-black-clock">00:00</b></div><span class="kkm-detail" id="kkm-turn">الدور: الأبيض</span><span class="kkm-detail" id="kkm-round">النقلة: 0</span><span class="kkm-detail" id="kkm-captures">الأسر — الأبيض 0 · الأسود 0</span>';anchor.parentNode.insertBefore(box,anchor)}function __kkClockText(ms){const total=Math.max(0,Math.floor(ms/1000));return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}function __kkUpdateBasicMeters(){__kkEnsureBasicMeters();if(!chess)return;const m=__kkBasicMeter,now=Date.now();if(m.running&&chess.turn()!==m.activeColor){const key=m.activeColor==="w"?"whiteMs":"blackMs";m[key]+=Math.max(0,now-m.lastAt);m.activeColor=chess.turn();m.lastAt=now}const add=m.running&&now>=m.lastAt?now-m.lastAt:0,w=m.whiteMs+(m.running&&m.activeColor==="w"?add:0),b=m.blackMs+(m.running&&m.activeColor==="b"?add:0);const hist=chess.history({verbose:true}),wc=hist.filter(x=>x.color==="w"&&x.captured).length,bc=hist.filter(x=>x.color==="b"&&x.captured).length;const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};put("kkm-white-clock",__kkClockText(w));put("kkm-black-clock",__kkClockText(b));put("kkm-turn","الدور: "+(chess.turn()==="w"?"الأبيض":"الأسود"));put("kkm-round","النقلة: "+Math.ceil(hist.length/2));put("kkm-captures",`الأسر — الأبيض ${wc} · الأسود ${bc}`);document.getElementById("kkm-white-side")?.classList.toggle("active",m.running&&m.activeColor==="w");document.getElementById("kkm-black-side")?.classList.toggle("active",m.running&&m.activeColor==="b")}function __kkResetBasicMeters(){if(__kkBasicMeter.interval)clearInterval(__kkBasicMeter.interval);__kkBasicMeter.whiteMs=0;__kkBasicMeter.blackMs=0;__kkBasicMeter.activeColor=chess?chess.turn():"w";__kkBasicMeter.lastAt=Date.now();__kkBasicMeter.running=!!chess;__kkEnsureBasicMeters();__kkUpdateBasicMeters();__kkBasicMeter.interval=__kkBasicMeter.running?setInterval(__kkUpdateBasicMeters,1000):0}function __kkStopBasicMeters(){if(__kkBasicMeter.running&&chess){const now=Date.now(),key=__kkBasicMeter.activeColor==="w"?"whiteMs":"blackMs";__kkBasicMeter[key]+=Math.max(0,now-__kkBasicMeter.lastAt);__kkBasicMeter.lastAt=now;__kkBasicMeter.running=false}if(__kkBasicMeter.interval)clearInterval(__kkBasicMeter.interval);__kkBasicMeter.interval=0;__kkUpdateBasicMeters()}function __kkTotalBasicTime(){return __kkBasicMeter.whiteMs+__kkBasicMeter.blackMs}function updateStatus(){const el=document.getElementById("status");if(!el||!chess)return;el.style.visibility="";if(chess.isCheckmate()){el.textContent=chess.turn()==="w"?"💀 كش مات — الأسود فاز":"🏆 كش مات — الأبيض فاز"}else if(chess.isStalemate()){el.textContent="⚖️ تعادل — جمود"}else if(chess.isDraw()){el.textContent="⚖️ تعادل"}else if(chess.isCheck()){el.textContent=`⚠️ كش على ${chess.turn()==="w"?"الأبيض":"الأسود"}`}else if(aiThinking){el.textContent="";el.style.visibility="hidden"}else{el.textContent="";el.style.visibility="hidden"}}function updateMovesLog(){const el=document.getElementById("moves");if(el&&chess){const h=chess.history();el.textContent=h.length?h.join(" • "):"سجل الحركات سيظهر هنا";el.scrollTop=el.scrollHeight}__kkUpdateBasicMeters()}function checkGameOver(){if(!chess)return false;if(chess.isGameOver()){__kkStopBasicMeters();updateStatus();try{const _f=chess.fen();if(window.__outroFen!==_f){window.__outroFen=_f;setTimeout(()=>{if(inGame&&chess&&chess.fen()===_f)showEndBar()},900);setTimeout(()=>{if(inGame&&chess&&chess.fen()===_f)startBoardOutro()},1200)}}catch(e){}if(window.__MC_ONLINE_STATE?.active){if(!window.__MC_ONLINE_STATE.finishSent){window.__MC_ONLINE_STATE.finishSent=true;const winnerColor=chess.isCheckmate()?chess.turn()==="w"?"b":"w":null;window.KKSound&&window.KKSound.result(!winnerColor?"draw":winnerColor===window.__MC_ONLINE_STATE.color?"win":"loss");window.dispatchEvent(new CustomEvent("mc:gameover",{detail:{winnerColor,draw:!winnerColor,fen:chess.fen()}}))}return true}if(window.__ycLocal){window.KKSound&&window.KKSound.result(chess.isCheckmate()?"win":"draw");showToast(chess.isCheckmate()?(chess.turn()==="w"?"🏆 فاز الأسود":"🏆 فاز الأبيض"):"⚖️ تعادل");return true}if(playerData._lastFinishedFen===chess.fen())return true;playerData._lastFinishedFen=chess.fen();playerData.gamesPlayed=(playerData.gamesPlayed||0)+1;refreshMissionDay();playerData.missionProgress.games=(playerData.missionProgress.games||0)+1;let kkResult="draw";kkTrackAiAchievement(chess.isCheckmate()?((chess.turn()==="w"?"b":"w")===playerColor?"win":"loss"):"draw",window.__mcAIDifficulty);if(chess.isCheckmate()){const winner=chess.turn()==="w"?"b":"w";if(leagueMatchActive)recordLeagueResult(winner===playerColor?"win":"loss");kkResult=winner===playerColor?"win":"loss";if(winner===playerColor){playerData.gamesWon=(playerData.gamesWon||0)+1;playerData.currentWinStreak=(playerData.currentWinStreak||0)+1;playerData.bestWinStreak=Math.max(playerData.bestWinStreak||0,playerData.currentWinStreak);playerData.missionProgress.wins=(playerData.missionProgress.wins||0)+1;window.KKSound&&window.KKSound.result("win");showToast("🏆 فزت!")}else{playerData.gamesLost=(playerData.gamesLost||0)+1;playerData.currentWinStreak=0;playerData.trophies=Math.max(0,(playerData.trophies||0)-5);window.KKSound&&window.KKSound.result("loss");showToast("💀 خسرت — حصلت على خبرة المشاركة")}}else{playerData.gamesDrawn=(playerData.gamesDrawn||0)+1;if(leagueMatchActive)recordLeagueResult("draw");playerData.currentWinStreak=0;window.KKSound&&window.KKSound.result("draw");showToast("⚖️ تعادل — حصلت على خبرة")}{const kkXp=window.KKLevels.game({id:"ai:"+(window.__kkGameId||chess.fen()),result:kkResult,difficulty:window.__mcAIDifficulty,plies:Math.max(chess.history().length,magicPlyCount||0)});if(kkXp)setTimeout(()=>showToast(`⭐ +${kkXp} XP`),1800)}try{const _hard=window.__mcAIDifficulty!=="easy";if(_hard&&window.RoyalRewards)window.RoyalRewards.onGameEnd({won:kkResult==="win"});if(window.KKSeason)window.KKSeason.onGame(kkResult,window.__mcAIDifficulty)}catch(e){console.warn("[season]",e)}updateUI();savePlayerData();buildMissions();buildAchievements();return true}return false}const PIECE_VALUES={p:1,n:3,b:3,r:5,q:9,k:0};function evaluateBoard(){const board=chess.board();let score=0;for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;const v=PIECE_VALUES[p.type]||0;score+=p.color==="w"?v:-v}return score}function getMagicSearchMoves(verbose=false){let moves=chess.moves({verbose:true});if(gameMode==="magic"&&magicState){const waiting=magicState.waitingPawns?.[chess.turn()];if(waiting)moves=moves.filter(m=>m.from!==waiting)}return verbose?moves:moves.map(m=>m.san)}const _captureFirst=(x,y)=>(y.indexOf("x")>=0?1:0)-(x.indexOf("x")>=0?1:0);
-function minimax(depth,alpha,beta,maximizing){if(chess.isCheckmate())return chess.turn()==="w"?-1e5:1e5;if(chess.isDraw())return 0;if(depth===0)return evaluateBoard();const moves=getMagicSearchMoves(false);if(moves.length>2)moves.sort(_captureFirst);if(maximizing){let best=-Infinity;for(const m of moves){chess.move(m);let e;try{e=minimax(depth-1,alpha,beta,false)}finally{chess.undo()}best=Math.max(best,e);alpha=Math.max(alpha,e);if(beta<=alpha)break}return best}else{let best=Infinity;for(const m of moves){chess.move(m);let e;try{e=minimax(depth-1,alpha,beta,true)}finally{chess.undo()}best=Math.min(best,e);beta=Math.min(beta,e);if(beta<=alpha)break}return best}}
-function findBestMove(depth){const moves=getMagicSearchMoves(true);if(!moves.length)return null;const isW=chess.turn()==="w";let bestMove=moves[0],bestScore=isW?-Infinity:Infinity;for(const m of moves){chess.move(m);let score;try{score=isW?minimax(depth-1,bestScore,Infinity,false):minimax(depth-1,-Infinity,bestScore,true)}finally{chess.undo()}if(isW?score>bestScore:score<bestScore){bestScore=score;bestMove=m}}return bestMove}
-function findBestMoveAsync(depth){return new Promise(resolve=>{const moves=getMagicSearchMoves(true);if(!moves.length){resolve(null);return}const startFen=chess.fen();const isW=chess.turn()==="w";let bestMove=moves[0],bestScore=isW?-Infinity:Infinity,i=0;const step=()=>{if(!inGame||!chess||chess.fen()!==startFen){resolve(undefined);return}const t0=performance.now();try{while(i<moves.length){const m=moves[i++];chess.move(m);let score;try{score=isW?minimax(depth-1,bestScore,Infinity,false):minimax(depth-1,-Infinity,bestScore,true)}finally{chess.undo()}if(isW?score>bestScore:score<bestScore){bestScore=score;bestMove=m}if(performance.now()-t0>10)break}}catch(e){console.error("AI search error:",e);resolve(bestMove);return}if(i>=moves.length)resolve(bestMove);else setTimeout(step,0)};step()})}
-function findGreedyMove(){const moves=getMagicSearchMoves(true);if(!moves.length)return null;moves.sort((a,b)=>(PIECE_VALUES[b.captured]||0)-(PIECE_VALUES[a.captured]||0));return moves[0]}window.openLocalBoard=async function(){window.__ycLocalNext=true;gameMode="classic";magicState=null;mcPuzzleMode=null;await startGame("medium");showToast("♟️ رقعة خاصة: لاعبان على نفس الجهاز — يبدأ الأبيض")};async function aiTurn(){if(window.__ycLocal)return;if(!inGame)return;if(!chess||chess.isGameOver())return;if(chess.turn()===playerColor)return;const diff=window.__mcAIDifficulty||document.getElementById("level")?.value||"medium";let move=null;try{if(diff==="easy"){const moves=getMagicSearchMoves(true);move=moves[Math.floor(Math.random()*moves.length)]}else if(diff==="medium"){move=findGreedyMove()}else{const _r=await findBestMoveAsync(3);if(_r===undefined)return;move=_r}}catch(e){console.error("AI error:",e)}if(!move){const moves=getMagicSearchMoves(true);if(moves.length)move=moves[0]}if(!move)return;const aiMove={from:move.from,to:move.to};if(move.promotion||move.flags&&move.flags.includes("p")){if(gameMode==="magic"&&magicState){const color=chess.turn();const waiting=magicState.waitingPawns?.[color];if(waiting){const pairType=magicAvailablePairType(color);aiMove.promotion=pairType||"b"}else if(magicAvailablePairType(color)){aiMove.promotion="n";aiMove.magicWait=true}else if(magicCanPromoteType(color,"b"))aiMove.promotion="b";else if(magicCanPromoteType(color,"n"))aiMove.promotion="n";else aiMove.promotion="q"}else aiMove.promotion=move.promotion||"q"}performMove(aiMove)}function updateMatchHeader(){const level=document.getElementById("matchLevel");const rank=document.getElementById("matchRank");const n=Number(playerData?.level||1);if(level)level.textContent="المستوى "+n;if(rank)rank.textContent=n<5?"مبتدئ":n<15?"متوسط":"محترف";const img=document.getElementById("matchAvatar");const fallback=document.getElementById("matchAvatarFallback");const photo=playerData?.profilePhoto||"";if(img&&photo){img.src=photo;img.hidden=false;if(fallback)fallback.hidden=true}else if(img){img.hidden=true;if(fallback)fallback.hidden=false}}function showGameHint(){if(!chess||!inGame||aiThinking)return;const moves=chess.moves({verbose:true});if(!moves.length){showToast("لا توجد حركات قانونية");return}let move=null;try{move=findBestMove(2)}catch(e){move=null}if(!move||!move.from||!move.to)move=moves[Math.floor(Math.random()*moves.length)];selectedSquare=move.from;showMoveStars(move.from);AudioEngine.sfxClick();showToast("💡 جرّب تحريك القطعة إلى "+move.to.toUpperCase())}function _prewarmGame(){try{const k=currentCustom&&currentCustom.boardBg&&BOARD_BG_THEMES[currentCustom.boardBg]?currentCustom.boardBg:"classic";const d=BOARD_IMG_BG[k];if(d&&d.full){const im=new Image;im.src=d.full;if(im.decode)im.decode().catch(()=>{})}if(!gameInitialized&&!window.__prewarmStarted){window.__prewarmStarted=true;initGame3D().then(()=>{try{if(renderer&&renderer.domElement&&!inGame)renderer.domElement.style.display="none"}catch(e){}try{if(renderer&&scene&&camera&&renderer.compile)renderer.compile(scene,camera)}catch(e){}}).catch(()=>{window.__prewarmStarted=false})}}catch(e){}}setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,300)))(_prewarmGame)},1800);async function startGame(diff){window.__ycLocal=!!window.__ycLocalNext;window.__ycLocalNext=false;closeModal("difficulty");AudioEngine.sfxClick();window.__mcAIDifficulty=(diff==="easy"||diff==="hard")?diff:"medium";const lvl=document.getElementById("level");if(lvl)lvl.value=diff;document.getElementById("menuScreen").style.display="none";document.getElementById("gameScreen").classList.add("active");updateMatchHeader();inGame=true;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!gameInitialized){await initGame3D()}else{if(renderer&&renderer.domElement)renderer.domElement.style.display="block";onResize()}animateGame();newGame()}/* ===== Spectral Ghost Lion Roar — تأثير روح الأسد الملكي (مولَّد برمجياً بالكامل، لا يستخدم أي صورة) ===== */
+function promote(pieceType){if(!pendingPromotionMove)return;if(gameMode==="magic"&&magicState){const color=chess.turn();const hasWaitingPawn=!!magicState.waitingPawns?.[color];if(pieceType==="wait"){if(hasWaitingPawn||!magicAvailablePairType(color))return;const mv={...pendingPromotionMove,promotion:"n",magicWait:true};pendingPromotionMove=null;document.getElementById("promotion").style.display="none";performMove(mv);showToast("⏳ الجندي ينتظر وصول الجندي الثاني — اختر نوع القطعة عند وصوله");return}if(hasWaitingPawn){const allowedType=magicAvailablePairType(color);if(pieceType!==allowedType){showToast(allowedType==="q"?"👑 اختر الملكة ليصبح الجنديان ملكتين":"🏰 اختر القلعة ليصبح الجنديان قلعتين");return}}else if(pieceType==="q"||pieceType==="r"||!magicCanPromoteType(color,pieceType)){showToast(pieceType==="q"&&magicHasQueen(color)?"👑 يجب أن تموت الملكة الأصلية أولاً":"🔒 وصلت إلى الحد المسموح لترقية هذه القطعة");return}}const mv={...pendingPromotionMove,promotion:pieceType};pendingPromotionMove=null;document.getElementById("promotion").style.display="none";performMove(mv)}function cancelPromotion(){pendingPromotionMove=null;clearMoveStars();document.getElementById("promotion").style.display="none";resetColors()}const __kkBasicMeter={whiteMs:0,blackMs:0,activeColor:"w",lastAt:0,running:false,interval:0};function __kkEnsureBasicMeters(){if(document.getElementById("kk-basic-meters"))return;const anchor=document.getElementById("status");if(!anchor||!anchor.parentNode)return;const style=document.createElement("style");style.textContent="#kk-basic-meters{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;margin:8px auto 10px;padding:8px 10px;max-width:560px;border:1px solid #555a60;border-radius:8px;background:#202327;color:#d6d6d3;font:12px/1.4 Arial,sans-serif;direction:rtl}#kk-basic-meters .kkm-side{display:flex;gap:5px;align-items:center;padding:3px 5px;border-bottom:2px solid transparent}#kk-basic-meters .kkm-side.active{border-color:#aaa18a;color:#f0e7ce}#kk-basic-meters .kkm-side b{font-variant-numeric:tabular-nums;direction:ltr}#kk-basic-meters .kkm-detail{color:#c0c2c4}#kk-basic-summary{margin:8px auto 12px;padding:8px 10px;max-width:440px;border:1px solid #555a60;border-radius:7px;background:#202327;color:#d6d6d3;font:12px/1.8 Arial,sans-serif;text-align:center}";document.head.appendChild(style);const box=document.createElement("div");box.id="kk-basic-meters";box.setAttribute("aria-label","عدادات المباراة");box.innerHTML='<div class="kkm-side" id="kkm-white-side"><span>الأبيض</span><b id="kkm-white-clock">00:00</b></div><div class="kkm-side" id="kkm-black-side"><span>الأسود</span><b id="kkm-black-clock">00:00</b></div><span class="kkm-detail" id="kkm-turn">الدور: الأبيض</span><span class="kkm-detail" id="kkm-round">النقلة: 0</span><span class="kkm-detail" id="kkm-captures">الأسر — الأبيض 0 · الأسود 0</span>';anchor.parentNode.insertBefore(box,anchor)}function __kkClockText(ms){const total=Math.max(0,Math.floor(ms/1000));return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}function __kkUpdateBasicMeters(){__kkEnsureBasicMeters();if(!chess)return;const m=__kkBasicMeter,now=Date.now();if(m.running&&chess.turn()!==m.activeColor){const key=m.activeColor==="w"?"whiteMs":"blackMs";m[key]+=Math.max(0,now-m.lastAt);m.activeColor=chess.turn();m.lastAt=now}const add=m.running&&now>=m.lastAt?now-m.lastAt:0,w=m.whiteMs+(m.running&&m.activeColor==="w"?add:0),b=m.blackMs+(m.running&&m.activeColor==="b"?add:0);const hist=chess.history({verbose:true}),wc=hist.filter(x=>x.color==="w"&&x.captured).length,bc=hist.filter(x=>x.color==="b"&&x.captured).length;const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};put("kkm-white-clock",__kkClockText(w));put("kkm-black-clock",__kkClockText(b));put("kkm-turn","الدور: "+(chess.turn()==="w"?"الأبيض":"الأسود"));put("kkm-round","النقلة: "+Math.ceil(hist.length/2));put("kkm-captures",`الأسر — الأبيض ${wc} · الأسود ${bc}`);document.getElementById("kkm-white-side")?.classList.toggle("active",m.running&&m.activeColor==="w");document.getElementById("kkm-black-side")?.classList.toggle("active",m.running&&m.activeColor==="b")}function __kkResetBasicMeters(){if(__kkBasicMeter.interval)clearInterval(__kkBasicMeter.interval);__kkBasicMeter.whiteMs=0;__kkBasicMeter.blackMs=0;__kkBasicMeter.activeColor=chess?chess.turn():"w";__kkBasicMeter.lastAt=Date.now();__kkBasicMeter.running=!!chess;__kkEnsureBasicMeters();__kkUpdateBasicMeters();__kkBasicMeter.interval=__kkBasicMeter.running?setInterval(__kkUpdateBasicMeters,1000):0}function __kkStopBasicMeters(){if(__kkBasicMeter.running&&chess){const now=Date.now(),key=__kkBasicMeter.activeColor==="w"?"whiteMs":"blackMs";__kkBasicMeter[key]+=Math.max(0,now-__kkBasicMeter.lastAt);__kkBasicMeter.lastAt=now;__kkBasicMeter.running=false}if(__kkBasicMeter.interval)clearInterval(__kkBasicMeter.interval);__kkBasicMeter.interval=0;__kkUpdateBasicMeters()}function __kkTotalBasicTime(){return __kkBasicMeter.whiteMs+__kkBasicMeter.blackMs}function updateStatus(){const el=document.getElementById("status");if(!el||!chess)return;el.style.visibility="";if(chess.isCheckmate()){el.textContent=chess.turn()==="w"?"💀 كش مات — الأسود فاز":"🏆 كش مات — الأبيض فاز"}else if(chess.isStalemate()){el.textContent="⚖️ تعادل — جمود"}else if(chess.isDraw()){el.textContent="⚖️ تعادل"}else if(chess.isCheck()){el.textContent=`⚠️ كش على ${chess.turn()==="w"?"الأبيض":"الأسود"}`}else if(aiThinking){el.textContent="";el.style.visibility="hidden"}else{el.textContent="";el.style.visibility="hidden"}}function updateMovesLog(){const el=document.getElementById("moves");if(el&&chess){const h=chess.history();el.textContent=h.length?h.join(" • "):"سجل الحركات سيظهر هنا";el.scrollTop=el.scrollHeight}__kkUpdateBasicMeters()}function checkGameOver(){if(!chess)return false;if(chess.isGameOver()){__kkStopBasicMeters();updateStatus();try{const _f=chess.fen();if(window.__outroFen!==_f){window.__outroFen=_f;setTimeout(()=>{if(inGame&&chess&&chess.fen()===_f)showEndBar()},900);setTimeout(()=>{if(inGame&&chess&&chess.fen()===_f)startBoardOutro()},1200)}}catch(e){}if(window.__MC_ONLINE_STATE?.active){if(!window.__MC_ONLINE_STATE.finishSent){window.__MC_ONLINE_STATE.finishSent=true;const winnerColor=chess.isCheckmate()?chess.turn()==="w"?"b":"w":null;window.KKSound&&window.KKSound.result(!winnerColor?"draw":winnerColor===window.__MC_ONLINE_STATE.color?"win":"loss");window.dispatchEvent(new CustomEvent("mc:gameover",{detail:{winnerColor,draw:!winnerColor,fen:chess.fen()}}))}return true}if(window.__ycLocal){window.KKSound&&window.KKSound.result(chess.isCheckmate()?"win":"draw");showToast(chess.isCheckmate()?(chess.turn()==="w"?"🏆 فاز الأسود":"🏆 فاز الأبيض"):"⚖️ تعادل");return true}if(playerData._lastFinishedFen===chess.fen())return true;playerData._lastFinishedFen=chess.fen();playerData.gamesPlayed=(playerData.gamesPlayed||0)+1;refreshMissionDay();playerData.missionProgress.games=(playerData.missionProgress.games||0)+1;let kkResult="draw";kkTrackAiAchievement(chess.isCheckmate()?((chess.turn()==="w"?"b":"w")===playerColor?"win":"loss"):"draw",window.__mcAIDifficulty);if(chess.isCheckmate()){const winner=chess.turn()==="w"?"b":"w";if(leagueMatchActive)recordLeagueResult(winner===playerColor?"win":"loss");kkResult=winner===playerColor?"win":"loss";if(winner===playerColor){playerData.gamesWon=(playerData.gamesWon||0)+1;playerData.currentWinStreak=(playerData.currentWinStreak||0)+1;playerData.bestWinStreak=Math.max(playerData.bestWinStreak||0,playerData.currentWinStreak);playerData.missionProgress.wins=(playerData.missionProgress.wins||0)+1;window.KKSound&&window.KKSound.result("win");showToast("🏆 فزت!")}else{playerData.gamesLost=(playerData.gamesLost||0)+1;playerData.currentWinStreak=0;playerData.trophies=Math.max(0,(playerData.trophies||0)-5);window.KKSound&&window.KKSound.result("loss");showToast("💀 خسرت — حصلت على خبرة المشاركة")}}else{playerData.gamesDrawn=(playerData.gamesDrawn||0)+1;if(leagueMatchActive)recordLeagueResult("draw");playerData.currentWinStreak=0;window.KKSound&&window.KKSound.result("draw");showToast("⚖️ تعادل — حصلت على خبرة")}{const kkXp=window.KKLevels.game({id:"ai:"+(window.__kkGameId||chess.fen()),result:kkResult,difficulty:window.__mcAIDifficulty,plies:Math.max(chess.history().length,magicPlyCount||0)});if(kkXp)setTimeout(()=>showToast(`⭐ +${kkXp} XP`),1800)}try{const _hard=window.__mcAIDifficulty!=="easy";if(_hard&&window.RoyalRewards)window.RoyalRewards.onGameEnd({won:kkResult==="win"});if(window.KKSeason)window.KKSeason.onGame(kkResult,window.__mcAIDifficulty)}catch(e){console.warn("[season]",e)}updateUI();savePlayerData();buildMissions();buildAchievements();return true}return false}/* ذكاء الكمبيوتر: src/logic/ai.ts */var __ycAI;function __ycEngine(){return __ycAI||(__ycAI=YCLogic.createAI({chess:()=>chess,inGame:()=>inGame,waitingSquare:()=>gameMode==="magic"&&magicState?magicState.waitingPawns?.[chess.turn()]:null}))}function getMagicSearchMoves(){return __ycEngine().legalMoves()}function findBestMove(depth){return __ycEngine().findBestMove(depth)}function findBestMoveAsync(depth){return __ycEngine().findBestMoveAsync(depth)}function findGreedyMove(){return __ycEngine().findGreedyMove()}window.openLocalBoard=async function(){window.__ycLocalNext=true;gameMode="classic";magicState=null;mcPuzzleMode=null;await startGame("medium");showToast("♟️ رقعة خاصة: لاعبان على نفس الجهاز — يبدأ الأبيض")};async function aiTurn(){if(window.__ycLocal)return;if(!inGame)return;if(!chess||chess.isGameOver())return;if(chess.turn()===playerColor)return;const diff=window.__mcAIDifficulty||document.getElementById("level")?.value||"medium";let move=null;try{if(diff==="easy"){const moves=getMagicSearchMoves(true);move=moves[Math.floor(Math.random()*moves.length)]}else if(diff==="medium"){move=findGreedyMove()}else{const _r=await findBestMoveAsync(3);if(_r===undefined)return;move=_r}}catch(e){console.error("AI error:",e)}if(!move){const moves=getMagicSearchMoves(true);if(moves.length)move=moves[0]}if(!move)return;const aiMove={from:move.from,to:move.to};if(move.promotion||move.flags&&move.flags.includes("p")){if(gameMode==="magic"&&magicState){const color=chess.turn();const waiting=magicState.waitingPawns?.[color];if(waiting){const pairType=magicAvailablePairType(color);aiMove.promotion=pairType||"b"}else if(magicAvailablePairType(color)){aiMove.promotion="n";aiMove.magicWait=true}else if(magicCanPromoteType(color,"b"))aiMove.promotion="b";else if(magicCanPromoteType(color,"n"))aiMove.promotion="n";else aiMove.promotion="q"}else aiMove.promotion=move.promotion||"q"}performMove(aiMove)}function updateMatchHeader(){const level=document.getElementById("matchLevel");const rank=document.getElementById("matchRank");const n=Number(playerData?.level||1);if(level)level.textContent="المستوى "+n;if(rank)rank.textContent=n<5?"مبتدئ":n<15?"متوسط":"محترف";const img=document.getElementById("matchAvatar");const fallback=document.getElementById("matchAvatarFallback");const photo=playerData?.profilePhoto||"";if(img&&photo){img.src=photo;img.hidden=false;if(fallback)fallback.hidden=true}else if(img){img.hidden=true;if(fallback)fallback.hidden=false}}function showGameHint(){if(!chess||!inGame||aiThinking)return;const moves=chess.moves({verbose:true});if(!moves.length){showToast("لا توجد حركات قانونية");return}let move=null;try{move=findBestMove(2)}catch(e){move=null}if(!move||!move.from||!move.to)move=moves[Math.floor(Math.random()*moves.length)];selectedSquare=move.from;showMoveStars(move.from);AudioEngine.sfxClick();showToast("💡 جرّب تحريك القطعة إلى "+move.to.toUpperCase())}function _prewarmGame(){try{const k=currentCustom&&currentCustom.boardBg&&BOARD_BG_THEMES[currentCustom.boardBg]?currentCustom.boardBg:"classic";const d=BOARD_IMG_BG[k];if(d&&d.full){const im=new Image;im.src=d.full;if(im.decode)im.decode().catch(()=>{})}if(!gameInitialized&&!window.__prewarmStarted){window.__prewarmStarted=true;initGame3D().then(()=>{try{if(renderer&&renderer.domElement&&!inGame)renderer.domElement.style.display="none"}catch(e){}try{if(renderer&&scene&&camera&&renderer.compile)renderer.compile(scene,camera)}catch(e){}}).catch(()=>{window.__prewarmStarted=false})}}catch(e){}}setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,300)))(_prewarmGame)},1800);async function startGame(diff){window.__ycLocal=!!window.__ycLocalNext;window.__ycLocalNext=false;closeModal("difficulty");AudioEngine.sfxClick();window.__mcAIDifficulty=(diff==="easy"||diff==="hard")?diff:"medium";const lvl=document.getElementById("level");if(lvl)lvl.value=diff;document.getElementById("menuScreen").style.display="none";document.getElementById("gameScreen").classList.add("active");updateMatchHeader();inGame=true;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!gameInitialized){await initGame3D()}else{if(renderer&&renderer.domElement)renderer.domElement.style.display="block";onResize()}animateGame();newGame()}/* ===== Spectral Ghost Lion Roar — تأثير روح الأسد الملكي (مولَّد برمجياً بالكامل، لا يستخدم أي صورة) ===== */
 let __kokRoarRun=null;
 const __kokFireLion=(()=>{const o={img:new Image(),ok:false,w:720,h:544,eyeL:[301.6,196.7],eyeR:[416.2,196.7],mouth:[362.9,339.5]};o.img.onload=()=>{o.ok=false};o.img.src="data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA4AAAAvAAAAAAcQEf0PRET/Aw==";return o})();
 function kokLionRoar(opts){
