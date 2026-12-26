@@ -1,0 +1,10 @@
+
+/* ردهة الأصدقاء: نفس ترتيب وشكل الأزرار في الصورة المرجعية
+   بحث + (+) ← أصدقائي | الطلبات | إضافة صديق ← الكل | المتصلون ← القائمة ← الحالة ← الشريط السفلي */
+html body #modal-friends .fr-hub-head{display:none!important}
+html body #modal-friends .fr-tabs{gap:clamp(8px,2.4vw,12px)!important;padding:0!important;border:0!important;align-items:stretch!important}
+html body #modal-friends .fr-tabs button{border:1.5px solid rgba(214,173,69,.65)!important;border-radius:999px!important;margin-bottom:0!important;min-height:clamp(38px,5.2dvh,44px)!important;box-shadow:none}
+html body #modal-friends .fr-tabs button[aria-selected=true]{box-shadow:0 4px 12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55)!important}
+html body #modal-friends .fr-filter-row{gap:clamp(8px,2.4vw,12px)}
+html body #modal-friends .fr-filter-row button{border-radius:999px!important}
+html body #modal-friends .fr-list-card{border:1px dashed rgba(214,173,69,.4)!important;border-radius:18px!important;padding:clamp(12px,3.4vw,20px)!important}

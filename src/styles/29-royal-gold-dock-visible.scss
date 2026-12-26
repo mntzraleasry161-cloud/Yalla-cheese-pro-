@@ -1,0 +1,5 @@
+
+html body #modal-friends .fr-status:empty{display:none}
+/* شريط الرئيسية السفلي يبقى ظاهراً أسفل شاشة الأصدقاء */
+html.rg-dock-on body #modal-friends.modal-overlay{bottom:var(--rg-dock-h,84px)!important;height:auto!important}
+html.rg-dock-on body #menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen#menuScreen .royal-bottom-dock{background:linear-gradient(180deg,#14284a 0%,#0a1830 100%)!important;border-top:2px solid rgba(233,196,106,.7)!important;box-shadow:0 -6px 18px rgba(0,0,0,.45)!important}

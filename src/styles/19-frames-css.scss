@@ -1,0 +1,29 @@
+
+/* Elite Profile Frames — effects only. Animates transform/opacity to stay light. */
+.mcf{position:relative;aspect-ratio:1;width:100%;--mcf-glow:#fff}
+.mcf-avatar{position:absolute;left:19.5%;top:19.5%;width:61%;height:61%;border-radius:50%;object-fit:cover}
+.mcf-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mcf-svg *{transform-box:view-box}
+.mcf-sweep{transform-origin:200px 200px;animation:mcf-spin 7s linear infinite}
+.mcf-orbit{transform-origin:200px 200px;animation:mcf-spin 28s linear infinite}
+.mcf-halo{animation:mcf-halo 3.2s ease-in-out infinite}
+.mcf-twinkle{animation:mcf-twinkle 2.6s ease-in-out infinite}
+.mcf-eye{animation:mcf-twinkle 3.4s ease-in-out infinite}
+.mcf-wing{transform-origin:110px 210px;animation:mcf-wing 4.5s ease-in-out infinite}
+.mcf-cloth{transform-origin:80px 240px;animation:mcf-sway 4s ease-in-out infinite}
+.mcf-svg .mcf-sway{transform-origin:0 0;animation:mcf-sway 4s ease-in-out infinite}
+@keyframes mcf-spin{to{transform:rotate(360deg)}}
+@keyframes mcf-halo{0%,100%{opacity:.25}50%{opacity:.85}}
+@keyframes mcf-twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes mcf-wing{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
+@keyframes mcf-sway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)}}
+/* fire halo: flame layers breathe at different speeds */
+.mcf-fl{transform-origin:200px 200px;animation:mcf-flick 3.6s ease-in-out infinite}
+.mcf-fl2{animation-duration:2.9s;animation-delay:-.8s}
+.mcf-fl3{animation-duration:2.3s;animation-delay:-1.4s}
+.mcf-glint{transform-origin:200px 200px;animation:mcf-spin 11s linear infinite reverse}
+@keyframes mcf-flick{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.012);opacity:1}}
+/* weak devices: keep only the light sweep and gem glow */
+.mcf-lite .mcf-orbit,.mcf-lite .mcf-wing,.mcf-lite .mcf-cloth,.mcf-lite .mcf-sway,.mcf-lite .mcf-twinkle,.mcf-lite .mcf-fl,.mcf-lite .mcf-glint{animation:none!important}
+.mcf-paused *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.mcf-svg *{animation:none!important}}

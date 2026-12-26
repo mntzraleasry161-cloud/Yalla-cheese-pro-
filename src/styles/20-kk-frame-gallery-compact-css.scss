@@ -1,0 +1,8 @@
+
+#achievementsList .kkfr-row{display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;align-items:center!important;gap:9px!important;box-sizing:border-box;width:100%;padding:9px!important}
+#achievementsList .kkfr-row>.kkfr-pv.mcf{box-sizing:border-box!important;display:block!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;height:58px!important;min-height:58px!important;max-height:58px!important;aspect-ratio:1/1!important;margin:0!important}
+#achievementsList .kkfr-row>.kkfr-b{grid-column:auto;min-width:0;width:auto;overflow-wrap:anywhere}
+#achievementsList .kkfr-row .kkfr-d{font-size:10px;line-height:1.45;margin-bottom:5px}
+#achievementsList .kkfr-row .progress-bar{height:6px}
+#achievementsList .kkfr-row .kkfr-btn{padding:6px 10px;font-size:10px}
+@media(max-width:360px){#achievementsList .kkfr-row{grid-template-columns:50px minmax(0,1fr)!important;gap:7px!important}#achievementsList .kkfr-row>.kkfr-pv.mcf{flex-basis:50px!important;width:50px!important;min-width:50px!important;max-width:50px!important;height:50px!important;min-height:50px!important;max-height:50px!important}}

@@ -1,0 +1,39 @@
+
+#modal-friends .friends-hub{max-width:500px;max-height:min(89dvh,820px);padding:17px 14px calc(14px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;border-radius:23px;background:radial-gradient(ellipse at 85% 0%,rgba(197,153,70,.15),transparent 35%),linear-gradient(155deg,#39234f,#211332 62%,#160d23)!important}
+#modal-friends .fr-hub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+#modal-friends .fr-hub-head h2{margin:0;text-align:right;color:#f1d48c;font-size:21px}
+#modal-friends .fr-hub-head p{margin-top:3px;color:#cbbcd8;font-size:10px}
+#modal-friends .fr-online-pill{white-space:nowrap;padding:6px 10px;border:1px solid #79d9a266;border-radius:16px;background:#10251e;color:#a7efbf;font-size:10px;font-weight:900}
+#modal-friends .fr-auth-status{margin:0 0 10px;padding:7px 9px;border:1px solid rgba(231,198,110,.22);border-radius:11px;background:rgba(8,11,18,.38);font-size:10px}
+#modal-friends .fr-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:11px;padding:4px;border:1px solid rgba(231,198,110,.21);border-radius:14px;background:rgba(8,7,16,.45)}
+#modal-friends .fr-tabs button{min-width:0;min-height:39px;border:1px solid transparent;border-radius:10px;background:transparent;color:#d8cce1;font:800 11px var(--font-main);cursor:pointer}
+#modal-friends .fr-tabs button[aria-selected=true]{border-color:#e3c477;background:linear-gradient(135deg,#60436c,#352042);color:#ffe29a}
+#modal-friends .fr-tab-count{font-size:9px;color:#ffcb75}
+#modal-friends .fr-panel[hidden]{display:none!important}
+#modal-friends .fr-search-wrap{display:flex;align-items:center;gap:7px;padding:0 11px;margin-bottom:8px;border:1px solid #806a99;border-radius:12px;background:#170f24;color:#e7c66e}
+#modal-friends .fr-search-wrap>span{font-size:20px}
+#modal-friends .fr-search-wrap input{width:100%;height:42px;border:0;outline:0;background:transparent;color:#fff;font:700 12px var(--font-main);user-select:text;-webkit-user-select:text}
+#modal-friends .fr-search-wrap input::placeholder{color:#a99bb7}
+#modal-friends .fr-filter-row{display:flex;gap:6px;margin-bottom:8px}
+#modal-friends .fr-filter-row button{padding:6px 12px;border:1px solid #725b84;border-radius:16px;background:#21152e;color:#d7c9e2;font:800 10px var(--font-main)}
+#modal-friends .fr-filter-row button.active{border-color:#d6b45e;background:#493357;color:#ffe29a}
+#modal-friends .fr-list-card{margin:0;padding:5px 8px;border-color:rgba(231,198,110,.18);background:rgba(8,7,16,.34)}
+#modal-friends .mc-friend-row{gap:7px;padding:9px 3px;flex-wrap:wrap}
+#modal-friends .mc-friend-info{flex:1 1 100px}
+#modal-friends .mc-friend-name{font-size:12px}
+#modal-friends .mc-friend-state{font-size:9px}
+#modal-friends .mc-friend-action{min-height:38px;padding:7px 9px;font-size:10px}
+#modal-friends .mc-friend-action:disabled{filter:grayscale(.5);opacity:.48!important}
+#modal-friends .fr-panel-title{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+#modal-friends .fr-panel-title b{color:#ffe29a;font-size:13px}
+#modal-friends .fr-panel-title small{color:#c4b5d0;font-size:9px;line-height:1.6}
+#modal-friends .fr-code-card,#modal-friends .fr-add-card{padding:12px;border-color:rgba(231,198,110,.3);background:rgba(9,7,17,.42)}
+#modal-friends .fr-code-card .mc-friend-code-card{padding:7px 2px;font-size:22px}
+#modal-friends .fr-code-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modal-friends .fr-code-actions button{min-height:42px;margin:0}
+#modal-friends .fr-input-label{display:block;margin:3px 2px 5px;color:#e9d89e;font-size:10px;font-weight:800}
+#modal-friends .fr-add-card .mc-friends-input{margin-bottom:8px;min-height:44px}
+#modal-friends .fr-send-request{min-height:44px;margin:0}
+#modal-friends .fr-status{margin:9px 0;padding:8px;border:1px solid rgba(231,198,110,.16);border-radius:11px;background:rgba(7,10,18,.35);font-size:10px}
+#modal-friends .fr-invite-box{border-color:#d5ad48;background:linear-gradient(145deg,#493357,#21152e)}
+@media(max-width:380px){#modal-friends .friends-hub{padding:14px 10px calc(12px + env(safe-area-inset-bottom,0px))}#modal-friends .mc-friend-row{gap:5px}#modal-friends .mc-friend-action{padding:6px 7px;font-size:9px}}

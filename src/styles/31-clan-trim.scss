@@ -1,0 +1,25 @@
+
+/* الكلان: حذف صورة الأعلى + سؤال اليوم + زر شارك الدعوة */
+html body #modal-clan .kk-clan-hero-wrap{display:none!important}
+html body #modal-clan .mc-clan-daily{display:none!important}
+html body #modal-clan .mc-clan-banner .mc-btn{display:none!important}
+html body #modal-clan .clan-hub>h2{display:none!important}
+html body #modal-clan .mc-clan-head{display:none!important}
+html body #modal-clan#modal-clan.modal-overlay>.modal-content.clan-hub{padding-top:calc(var(--cl-top,0px) + 70px)!important}
+/* الدردشة بملء الشاشة: الرسائل تتمدد، وصندوق الكتابة ثابت بالأسفل ويرتفع مع الكيبورد */
+/* الطبقة ثابتة بخلفية كاملة (لا تصغر ولا تتحرك) فلا تظهر الشاشة الرئيسية خلفها أبداً */
+html.cl-immersive-on #modal-clan.active:has(#mc-clan-msgs){background:#120a22!important}
+/* المحتوى فقط يتبع ارتفاع المساحة المرئية فوق الكيبورد */
+html.cl-immersive-on body #modal-clan#modal-clan.modal-overlay>.modal-content.clan-hub:has(#mc-clan-msgs){position:absolute!important;left:0!important;right:0!important;top:var(--cl-vt,0px)!important;height:var(--cl-vh,100%)!important;max-height:var(--cl-vh,100%)!important}
+html body #modal-clan#modal-clan.modal-overlay>.modal-content.clan-hub:has(#mc-clan-msgs){overflow:hidden!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important}
+html body #modal-clan #mc-clan-body:has(#mc-clan-msgs){display:flex!important;flex-direction:column;min-height:0}
+html body #modal-clan #mc-clan-body:has(#mc-clan-msgs)>.mc-clan-banner{display:none!important}
+html body #modal-clan #mc-clan-body:has(#mc-clan-msgs)>.mc-tabs{flex:none}
+html body #modal-clan #mc-clan-body:has(#mc-clan-msgs)>#mc-clan-view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html body #modal-clan #mc-clan-view>#mc-clan-msgs{flex:1 1 auto;height:auto!important;min-height:0!important;overflow-y:auto;overscroll-behavior:contain}
+html body #modal-clan #mc-clan-view>.mc-chat-in{flex:none;display:flex;gap:8px;margin:10px 0 0}
+html body #modal-clan #mc-clan-view>.mc-chat-in .mc-field{flex:1 1 auto;min-width:0;font-size:16px}
+/* إطار واحد: الرسائل + صندوق الكتابة بداخله */
+html body #modal-clan #mc-clan-body:has(#mc-clan-msgs)>#mc-clan-view{border:1.5px solid rgba(245,212,119,.38);border-radius:20px;background:rgba(10,6,20,.66);box-shadow:0 10px 26px rgba(0,0,0,.34);overflow:hidden}
+html body #modal-clan #mc-clan-view>#mc-clan-msgs{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body #modal-clan #mc-clan-view>.mc-chat-in{margin:0!important;padding:8px;border-top:1px solid rgba(245,212,119,.25);background:rgba(7,10,18,.55)}

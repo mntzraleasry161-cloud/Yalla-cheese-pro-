@@ -1,0 +1,9 @@
+
+html body #modal-friends .mc-friend-row{flex-wrap:nowrap}
+html body #modal-friends .mc-friend-info{flex:1 1 auto;min-width:0}
+html body #modal-friends .mc-friend-action{min-width:0;flex:none;padding:8px 12px;font-size:clamp(11px,3.1vw,13px);white-space:nowrap}
+html body #modal-friends .fr-tabs button::before,html body #modal-friends .fr-tabs button::after,
+html body #modal-friends .fr-filter-row button::before,html body #modal-friends .fr-filter-row button::after,
+html body #modal-friends .mc-friend-action::before,html body #modal-friends .mc-friend-action::after{display:none!important;content:none!important}
+html body #modal-friends .fr-tabs button:not([aria-selected=true]){box-shadow:none}
+html body #modal-friends .fr-search-wrap input{border:0!important;outline:0;box-shadow:none!important;background:transparent!important}
