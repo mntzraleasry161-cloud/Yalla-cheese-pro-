@@ -1,0 +1,12 @@
+{
+  "name": "yalla-chess-pro",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "tsc && node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}
